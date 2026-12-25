@@ -21,6 +21,6 @@ namespace Doppio
 /-- **The claim about the binary**: on a 64-bit Lean, the binary, which is the file with this SHA-256, answers 0 only for a
 file that has a model and that con-leche's plain checking function accepts (`Soundness`). -/
 def Claim.{w} : Prop :=
-  _root_.System.Platform.numBits = 64 → _root_.Doppio.Soundness.{w} _root_.Doppio.binary 0xad803a392c206e5ace44983dac0fac5e2b6b59371b280e47b41e69c58fa17bfa
+  _root_.System.Platform.numBits = 64 → _root_.Doppio.Soundness.{w} _root_.Doppio.binary 0x75d0b4272300d7da719972091322c1497a42a24033d5f3c33d94d649ab9610c5
 
 end Doppio

@@ -9,7 +9,7 @@ import all ConLecheX86Text.Version37
 /-!
 # A text over the bytes of its section: Code06
 
-The parts from 131 on, before 149, of the 580 parts of `Doppio.Bytes.Binary.checkerCode`, laid over the section
+The parts from 131 on, before 150, of the 580 parts of `Doppio.Bytes.Binary.checkerCode`, laid over the section
 `text`. Lean's kernel checks each theorem by evaluation.
 
 Written by `bytes_parts.lean`; not to be edited.
@@ -71,6 +71,9 @@ theorem code147 : Laid false labels text 51750 ConLecheX86.Text.Version37.fn.ib_
   .of_fast binary_wf (by decide +kernel)
 
 theorem code148 : Laid false labels text 51901 ConLecheX86.Text.Version37.fn.ib_nest_state 52541 :=
+  .of_fast binary_wf (by decide +kernel)
+
+theorem code149 : Laid false labels text 52541 ConLecheX86.Text.Version37.fn.ib_nest_uniform 52845 :=
   .of_fast binary_wf (by decide +kernel)
 
 end Doppio.Bytes.Binary

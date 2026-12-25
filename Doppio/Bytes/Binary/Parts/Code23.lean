@@ -19,37 +19,37 @@ public section
 
 namespace Doppio.Bytes.Binary
 
-theorem code463 : Laid false labels text 178384 ConLecheX86.Text.Version37.fn.walk_wrap 178442 :=
+theorem code463 : Laid false labels text 178465 ConLecheX86.Text.Version37.fn.walk_wrap 178523 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code464 : Laid false labels text 178442 ConLecheX86.Text.Version37.fn.whnf 178825 :=
+theorem code464 : Laid false labels text 178523 ConLecheX86.Text.Version37.fn.whnf 178897 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code465 : Laid false labels text 178825 ConLecheX86.Text.Version37.fn.whnf_core.seg0 179695 :=
+theorem code465 : Laid false labels text 178897 ConLecheX86.Text.Version37.fn.whnf_core.seg0 179767 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code466 : Laid false labels text 179695 ConLecheX86.Text.Version37.fn.whnf_core.seg1 180583 :=
+theorem code466 : Laid false labels text 179767 ConLecheX86.Text.Version37.fn.whnf_core.seg1 180655 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code467 : Laid false labels text 180583 ConLecheX86.Text.Version37.fn.whnf_core.seg2 181442 :=
+theorem code467 : Laid false labels text 180655 ConLecheX86.Text.Version37.fn.whnf_core.seg2 181514 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code468 : Laid false labels text 181442 ConLecheX86.Text.Version37.fn.whnf_core.seg3 181502 :=
+theorem code468 : Laid false labels text 181514 ConLecheX86.Text.Version37.fn.whnf_core.seg3 181574 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code469 : Laid false labels text 181502 ConLecheX86.Text.Version37.fn.wm_run.seg0 182436 :=
+theorem code469 : Laid false labels text 181574 ConLecheX86.Text.Version37.fn.wm_run.seg0 182508 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code470 : Laid false labels text 182436 ConLecheX86.Text.Version37.fn.wm_run.seg1 183453 :=
+theorem code470 : Laid false labels text 182508 ConLecheX86.Text.Version37.fn.wm_run.seg1 183525 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code471 : Laid false labels text 183453 ConLecheX86.Text.Version37.fn.wm_run.seg2 184503 :=
+theorem code471 : Laid false labels text 183525 ConLecheX86.Text.Version37.fn.wm_run.seg2 184575 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code472 : Laid false labels text 184503 ConLecheX86.Text.Version37.fn.wm_run.seg3 185468 :=
+theorem code472 : Laid false labels text 184575 ConLecheX86.Text.Version37.fn.wm_run.seg3 185540 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code473 : Laid false labels text 185468 ConLecheX86.Text.Version37.fn.wm_run.seg4 186413 :=
+theorem code473 : Laid false labels text 185540 ConLecheX86.Text.Version37.fn.wm_run.seg4 186485 :=
   .of_fast binary_wf (by decide +kernel)
 
 end Doppio.Bytes.Binary

@@ -9,7 +9,7 @@ import all ConLecheX86Text.Version37
 /-!
 # A text over the bytes of its section: Code07
 
-The parts from 149 on, before 176, of the 580 parts of `Doppio.Bytes.Binary.checkerCode`, laid over the section
+The parts from 150 on, before 177, of the 580 parts of `Doppio.Bytes.Binary.checkerCode`, laid over the section
 `text`. Lean's kernel checks each theorem by evaluation.
 
 Written by `bytes_parts.lean`; not to be edited.
@@ -18,9 +18,6 @@ Written by `bytes_parts.lean`; not to be edited.
 public section
 
 namespace Doppio.Bytes.Binary
-
-theorem code149 : Laid false labels text 52541 ConLecheX86.Text.Version37.fn.ib_nest_uniform 52845 :=
-  .of_fast binary_wf (by decide +kernel)
 
 theorem code150 : Laid false labels text 52845 ConLecheX86.Text.Version37.fn.ib_open_pis 53005 :=
   .of_fast binary_wf (by decide +kernel)
@@ -98,6 +95,9 @@ theorem code174 : Laid false labels text 58851 ConLecheX86.Text.Version37.fn.ib_
   .of_fast binary_wf (by decide +kernel)
 
 theorem code175 : Laid false labels text 59033 ConLecheX86.Text.Version37.fn.ib_struct_proj_bodies 59284 :=
+  .of_fast binary_wf (by decide +kernel)
+
+theorem code176 : Laid false labels text 59284 ConLecheX86.Text.Version37.fn.ib_struct_used_later 59327 :=
   .of_fast binary_wf (by decide +kernel)
 
 end Doppio.Bytes.Binary

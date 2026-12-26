@@ -124,7 +124,7 @@ end move
 
 /-- What the view's environment holds is what the table's holds, and the overlay's constants. -/
 theorem EnvV.decode_overlay {st : Store} {V : EnvV} {P env : Env} (hb : V.base.decode st = some P) (h : V.decode st = some env) :
-    ∃ os, V.ovl.mapM st.decCI = some os ∧ env = ⟨os ++ P.consts, P.tables⟩ := by
+    ∃ os, V.ovl.mapM st.decCI = some os ∧ env = ⟨os ++ P.consts, P.tables, P.natUncert⟩ := by
   simp only [EnvV.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
   obtain ⟨a, ha, b, hb', rfl⟩ := h
   rw [hb] at ha; cases ha

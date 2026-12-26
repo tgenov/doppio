@@ -263,7 +263,7 @@ def indCheckPure (env : Env) (block : List ConstantInfo) (nP : Nat) : CheckM Env
   ConLeche.checkDeclKind (m := CheckM) (pureOps .verified) [] env (.indDecl block nP)
 
 /-- What an accepted pure check added to `env`, in the delta's form: the new constants and tables in
-INSTALL order (`Env.pushDelta env L Q = ⟨L.reverse ++ env.consts, Q.reverse ++ env.tables⟩`). -/
+INSTALL order (`Env.pushDelta env L Q = ⟨L.reverse ++ env.consts, Q.reverse ++ env.tables, env.natUncert⟩`). -/
 def pureDelta (env env' : Env) : List ConstantInfo × List ProjTable :=
   ((env'.consts.take (env'.consts.length - env.consts.length)).reverse,
    (env'.tables.take (env'.tables.length - env.tables.length)).reverse)

@@ -21,7 +21,7 @@ private theorem CtorReady.ne {env : Env} {nP nP' : Nat} {T T' : Name} {c c' : Co
   exact fun he => h.2.1 cvT caps (he ▸ h1)
 
 private theorem CtorReady.keep {env : Env} {nP : Nat} {T T' : Name} {c c' : ConstantVal × Nat} (h : CtorReady env nP T c) (h' : CtorReady env nP T' c') :
-    CtorReady ⟨.ctorInfo c'.1 nP c'.2 T' :: env.consts, env.tables⟩ nP T c := by
+    CtorReady ⟨.ctorInfo c'.1 nP c'.2 T' :: env.consts, env.tables, env.natUncert⟩ nP T c := by
   refine ⟨h.1.cons (h'.ne h), fun cv caps hf => ?_, h.2.2.cons fun cv nP' nF he => ?_⟩
   · rw [find_cons] at hf
     split at hf
@@ -35,7 +35,7 @@ private theorem consSumCtors_ready (nP : Nat) (T : Name) : ∀ (cs : List (Const
   | [], _, h, _ => ⟨h, fun _ _ h => h⟩
   | c :: cs, env, h, hc => by
     have h0 := hc c List.mem_cons_self
-    obtain ⟨h1, h2⟩ := consSumCtors_ready nP T cs (env := ⟨.ctorInfo c.1 nP c.2 T :: env.consts, env.tables⟩)
+    obtain ⟨h1, h2⟩ := consSumCtors_ready nP T cs (env := ⟨.ctorInfo c.1 nP c.2 T :: env.consts, env.tables, env.natUncert⟩)
       ⟨h.recs.cons (fun _ _ _ _ _ e => nomatch e), h.tele.cons h0.2.2 (fun cv nP' nF T' e => by cases e; exact ⟨h0.ne h0, h0.1⟩)⟩
       (fun x hx => (hc x (List.mem_cons_of_mem _ hx)).keep h0)
     exact ⟨h1, fun T' c' h' => h2 T' c' (h'.keep h0)⟩
@@ -60,7 +60,7 @@ theorem phaseEnv_consBlockRecsBare (p : BlockShape) : ∀ (rs : List (ConstantVa
 
 /-- **One more former**: its name is the family of no constructor stored before. -/
 theorem PhaseEnv.consInd {env : Env} (h : PhaseEnv env) (cv : ConstantVal) (caps : IndCaps) (ts : List ProjTable) (hn : FamilyFree env cv.name) :
-    PhaseEnv ⟨.indInfo cv caps :: env.consts, ts⟩ :=
+    PhaseEnv ⟨.indInfo cv caps :: env.consts, ts, env.natUncert⟩ :=
   ⟨h.recs.cons (fun _ _ _ _ _ e => nomatch e), h.tele.cons hn (fun _ _ _ _ e => nomatch e)⟩
 
 end ConLecheX86.Model

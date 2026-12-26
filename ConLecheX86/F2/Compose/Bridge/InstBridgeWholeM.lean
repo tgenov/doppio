@@ -100,14 +100,14 @@ def instBridgeWholeM (M : ConLecheX86.F2.Prove.F0.LayoutMap.LMap) {L2 : ConLeche
   lit_ok := fun _ _ _ _ hk =>
     ConLecheX86.Prove.View.litView_of_litResOK hk.2.lit.2 hk.2.lrHi
   h_wk := fun _ _ _ h => ConLecheX86.Compose.Bridge.InstBridgeWhole.h_wk_whole h
-  inst := fun wk E cs Q σ img tv hs k ews offs lr e' hT hH hK _hN hnm hlt hwf hfr hL hQ hSI _hER hLV =>
+  inst := fun wk E cs Q σ img tv hs k ews offs lr e' hT hH hK _hN hnm hlt hwf hfr hL hQ hSI _hER hLV hhi =>
     ⟨⟨ConLecheX86.Compose.Bridge.InstBridgeWhole.bvarOK_instAll hT.1,
         ConLecheX86.F2.Compose.Bridge.InstBridgeWhole.genOK_instAll hT.2.1,
         hPay wk E cs σ img ews offs hT.2.2 hnm hSI⟩,
       ConLecheX86.Compose.Bridge.InstBridgeWhole.hOKW_instAll hH,
       hKept wk E cs Q σ img k ews offs lr hK.1 hnm hSI,
       keptMore_instAllM hK.2 hwf.toWF
-        (hLitB wk E cs Q σ _ lr (ConLecheX86.F2.Prove.View.WholeM.keptMore_toOld hK.2) hlt hLV)
+        (hLitB wk E cs Q σ _ lr (ConLecheX86.F2.Prove.View.WholeM.keptMore_toOld hK.2) hlt hLV hhi)
         (ConLecheX86.Prove.View.litResOK_of_litView hLV)
         (ConLecheX86.Prove.View.litView_hi hLV)
         (ConLecheX86.Prove.View.RBase.instAll hwf.toWF hK.2.res hfr hL hQ) hfr rfl⟩

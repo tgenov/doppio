@@ -14,14 +14,14 @@ namespace ConLecheX86.F2.Prove.F9.PinsC.NatOpCertify
 
 variable {C : CoreI}
 
-/-- **The block's run** from the code's three answers: the guard said `true`, the substitutions gave the pairs
+/-- **The block's run (certified)**: the guard said `true`, the substitutions gave the pairs
 `ps`, every `defeq` of them said `true`. -/
 theorem natOpArmH_run {V : EnvV} {cv : CValH} {v : Handle} {hh : ReducibilityHint}
     {s : C.CS} {N : Name} (hN : (C.store s).decodeN cv.name = some N)
     (hg : guardM C V (.defnInfo cv v hh) N cv.name s = .ok (true, s))
     {ps : List (Handle × Handle)} {s1 : C.CS} (hsub : natEqsHF2 C N cv.name v s = .ok (ps, s1))
     {s2 : C.CS} (hcert : certifyNatEqsH C V ps s1 = .ok (true, s2)) :
-    natOpArmHF2 C V (.defnInfo cv v hh) cv.name s = .ok ((), s2) := by
+    natOpArmHF2 C V (.defnInfo cv v hh) cv.name s = .ok (true, s2) := by
   simp only [guardM, bind, StateT.bind, Except.bind] at hg
   simp only [natOpArmHF2, nameOf, bind, StateT.bind, Except.bind, hN]
   rcases hgd : natOpGuardHF2 C (V.pushOvl (.defnInfo cv v hh)) N s with _ | ⟨g, s'⟩
@@ -42,7 +42,62 @@ theorem natOpArmH_run {V : EnvV} {cv : CValH} {v : Handle} {hh : ReducibilityHin
       rw [hsub]
       simp only [bind, Except.bind]
       rw [hcert]
+
+/-- **The block's run (guard failed)**: `guardM` returned `false`, so `natOpArmHF2` returns `false`. -/
+theorem natOpArmH_run_guard_false {V : EnvV} {cv : CValH} {v : Handle} {hh : ReducibilityHint}
+    {s : C.CS} {N : Name} (hN : (C.store s).decodeN cv.name = some N)
+    (hg : guardM C V (.defnInfo cv v hh) N cv.name s = .ok (false, s)) :
+    natOpArmHF2 C V (.defnInfo cv v hh) cv.name s = .ok (false, s) := by
+  simp only [guardM, bind, StateT.bind, Except.bind] at hg
+  simp only [natOpArmHF2, nameOf, bind, StateT.bind, Except.bind, hN]
+  rcases hgd : natOpGuardHF2 C (V.pushOvl (.defnInfo cv v hh)) N s with _ | ⟨g, s'⟩
+  · rw [hgd] at hg; cases hg
+  · rw [hgd] at hg
+    cases g
+    · simp only [Bool.false_eq_true, ite_false, pure, StateT.pure, Except.pure, Except.ok.injEq,
+        Prod.mk.injEq] at hg ⊢
+      exact hg
+    · simp only [ite_true] at hg ⊢
+      simp only [StateT.bind]
+      rw [hg]
       rfl
+
+/-- **The block's run (cert failed)**: the guard said `true`, substitutions gave `ps`, and `certifyNatEqsH` said `false`. -/
+theorem natOpArmH_run_cert_false {V : EnvV} {cv : CValH} {v : Handle} {hh : ReducibilityHint}
+    {s : C.CS} {N : Name} (hN : (C.store s).decodeN cv.name = some N)
+    (hg : guardM C V (.defnInfo cv v hh) N cv.name s = .ok (true, s))
+    {ps : List (Handle × Handle)} {s1 : C.CS} (hsub : natEqsHF2 C N cv.name v s = .ok (ps, s1))
+    {s2 : C.CS} (hcert : certifyNatEqsH C V ps s1 = .ok (false, s2)) :
+    natOpArmHF2 C V (.defnInfo cv v hh) cv.name s = .ok (false, s2) := by
+  simp only [guardM, bind, StateT.bind, Except.bind] at hg
+  simp only [natOpArmHF2, nameOf, bind, StateT.bind, Except.bind, hN]
+  rcases hgd : natOpGuardHF2 C (V.pushOvl (.defnInfo cv v hh)) N s with _ | ⟨g, s'⟩
+  · rw [hgd] at hg; cases hg
+  · rw [hgd] at hg
+    cases g
+    · simp only [Bool.false_eq_true, ite_false, pure, StateT.pure, Except.pure, Except.ok.injEq,
+        Prod.mk.injEq] at hg
+      exact absurd hg.1 (by decide)
+    · simp only [ite_true] at hg ⊢
+      simp only [StateT.bind]
+      rw [hg]
+      simp only [ite_true, findHd, getSt, bind, StateT.bind, Except.bind, pure, StateT.pure, Except.pure]
+      have hf := findV_pushOvl_self (C.store s) V (.defnInfo cv v hh)
+      simp only [CInfoH.cv] at hf
+      rw [hf]
+      simp only [StateT.bind]
+      rw [hsub]
+      simp only [bind, Except.bind]
+      rw [hcert]
+
+theorem certInv_fail {V : EnvV} {ps : List (Handle × Handle)} {s1 s s' : C.CS} {e : Nat}
+    (h : ConLecheX86.Prove.F9.PinsC.NatOpCertify.CertInv C V ps s1 e s) (he : e < ps.length)
+    (hd : C.defeq V 2 (ps.getD e (0, 0)).1 (ps.getD e (0, 0)).2 s = .ok (false, s')) :
+    certifyNatEqsH C V ps s1 = .ok (false, s') := by
+  unfold ConLecheX86.Prove.F9.PinsC.NatOpCertify.CertInv at h
+  rw [h, List.drop_eq_getElem_cons he, ← getD_of_lt _ (0, 0) he]
+  simp only [certifyNatEqsH, bind, StateT.bind, Except.bind, hd]
+  rfl
 
 /-! ## The substitution loop -/
 

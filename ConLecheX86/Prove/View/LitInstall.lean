@@ -133,12 +133,13 @@ theorem lit_of_install_other {st : Store} {fe fe' : EnvV} {E : EnvT} {c : CInfoH
     LitBasisWk (EnvT.pushConst st E c).1 fe' lr ∧ LitResOK (EnvT.pushConst st E c).1 lr := by
   have hsub2 : ∀ k ∈ natWk ++ byteWk, k ∈ natWk ++ byteWk ++ strWk := fun k hk => List.mem_append_left _ hk
   have hsub : ∀ k ∈ natWk, k ∈ natWk ++ byteWk ++ strWk := fun k hk => hsub2 k (List.mem_append_left _ hk)
-  refine ⟨⟨h.1.1.trans ?_, h.1.2.trans ?_⟩, ?_⟩
+  refine ⟨⟨h.1.1.trans ?_, h.1.2.1.trans ?_, ?_⟩, ?_⟩
   · rw [foundBaseWk_pushConst natWk hb hb' hw (fun k hk => hne k (hsub k hk))
       (fun k hk => hd k (hsub k hk))]
   · rw [foundBaseWk_pushConst (natWk ++ byteWk ++ strWk) hb hb' hw hne hd,
       foundBaseWk_pushConst (natWk ++ byteWk) hb hb' hw (fun k hk => hne k (hsub2 k hk))
         (fun k hk => hd k (hsub2 k hk))]
+  · exact h.1.2.2.of_natUncert (by rw [hb', hb]; rfl)
   · exact LitResOK.of_flags rfl rfl h.2
 
 /-- **`litNameH` false gives the fifteen inequalities** the other arm needs. -/

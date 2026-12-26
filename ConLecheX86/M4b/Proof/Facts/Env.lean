@@ -77,7 +77,7 @@ theorem EnvAux.mapM_length {α β : Type} {f : α → Option β} :
 /-- The overlay part of a view's decode and the table part. -/
 theorem EnvAux.decode_parts {st : Store} {V : EnvV} {env : Env} (h : V.decode st = some env) :
     ∃ os envb, V.ovl.mapM st.decCI = some os ∧ V.base.decode st = some envb ∧
-      env = ⟨os ++ envb.consts, envb.tables⟩ := by
+      env = ⟨os ++ envb.consts, envb.tables, envb.natUncert⟩ := by
   simp only [EnvV.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
     Option.some.injEq] at h
   obtain ⟨envb, henvb, os, hos, rfl⟩ := h
@@ -241,7 +241,7 @@ theorem EnvAux.transport {st st' : Store} {V : EnvV} {env P : Env} (h : EnvOKV s
 front (hash-consing makes the overlay's handle compare exact). -/
 theorem EnvAux.envOKV_push {st : Store} {fe : EnvV} {env : Env} {ci : CInfoH} {c : ConstantInfo}
     (h : EnvOKV st fe env) (hwf : st.WF) (hci : st.decCI ci = some c) :
-    EnvOKV st (fe.push ci) ⟨c :: env.consts, env.tables⟩ where
+    EnvOKV st (fe.push ci) ⟨c :: env.consts, env.tables, env.natUncert⟩ where
   decode := by
     obtain ⟨os, envb, hos, henvb, henv⟩ := EnvAux.decode_parts h.decode
     subst henv
@@ -283,7 +283,7 @@ theorem TablesStored.of_envWF {env : Env} (h : EnvWF env) : TablesStored env :=
 
 /-- con-ron `TablesStored.cons`. -/
 theorem TablesStored.cons {env : Env} {c : ConstantInfo} (h : TablesStored env) :
-    TablesStored ⟨c :: env.consts, env.tables⟩ := by
+    TablesStored ⟨c :: env.consts, env.tables, env.natUncert⟩ := by
   intro pt hp
   show ((c :: env.consts).find? (·.name == pt.structName)).isSome = true
   rw [List.find?_cons]
@@ -510,7 +510,7 @@ theorem IFEnvOK.pushStored {env : Env} {fe : EnvV} {s : σ}
     (h : IFEnvOK env fe s) (hst : StateOK s) (hgate : TblGate fe)
     (hstored : TablesStored env)
     (hci : (IndCtx.store s).decCI ci = some c) :
-    IFEnvOK ⟨c :: env.consts, env.tables⟩ (fe.push ci) s := by
+    IFEnvOK ⟨c :: env.consts, env.tables, env.natUncert⟩ (fe.push ci) s := by
   refine ⟨EnvAux.envOKV_push h.view hst.wf hci, ?_⟩
   obtain ⟨P, env₀, fe₀, hk, hb⟩ := h.kok
   exact ⟨P, env₀, fe₀, hk, hb⟩
@@ -551,7 +551,7 @@ theorem EnvAux.IFEnvOK_toRel {P env : Env} {fe : EnvV} {s : σ} (h : IFEnvOK env
 theorem EnvAux.envRel_push {P env : Env} {fe : EnvV} {st : Store} {ci : CInfoH} {c : ConstantInfo}
     (h : EnvRel P env fe st) (hwf : st.WF) (hci : st.decCI ci = some c)
     (hfresh : P.find? c.name = none) :
-    EnvRel P ⟨c :: env.consts, env.tables⟩ (fe.push ci) st where
+    EnvRel P ⟨c :: env.consts, env.tables, env.natUncert⟩ (fe.push ci) st where
   ienv := EnvAux.envOKV_push h.ienv hwf hci
   ext := by
     have hne : ∀ n, (P.find? n).isSome = true → (c.name == n) = false := by
@@ -563,11 +563,11 @@ theorem EnvAux.envRel_push {P env : Env} {fe : EnvV} {st : Store} {ci : CInfoH} 
         rw [← this, hfresh] at hn
         cases hn
     have hfind : ∀ n, (P.find? n).isSome = true →
-        (⟨c :: env.consts, env.tables⟩ : Env).find? n = env.find? n := by
+        (⟨c :: env.consts, env.tables, env.natUncert⟩ : Env).find? n = env.find? n := by
       intro n hn
       show (c :: env.consts).find? (·.name == n) = env.consts.find? (·.name == n)
       rw [List.find?_cons, hne n hn]
-    refine ⟨?_, ?_, h.ext.facts⟩
+    refine ⟨?_, ?_, h.ext.facts, h.ext.natUncert⟩
     · intro n x hx
       rw [hfind n (by rw [hx]; rfl)]
       exact h.ext.find n x hx

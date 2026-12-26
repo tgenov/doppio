@@ -201,7 +201,8 @@ def natTwoH (k : KnotH) (fe : EnvV) (depth : Nat) (c a b : Handle) : RM (Option 
   | .const c us =>
     if !(← levelsNilQH us) then pure none else
     match natBinOpOfH? fe c with
-    | some op => do
+    | some op =>
+      if fe.base.natUncert.contains op.name then pure none else do
       let w₁ ← k.whnf depth a
       match ← rawNatLitH? fe w₁ with
       | some n₁ => do

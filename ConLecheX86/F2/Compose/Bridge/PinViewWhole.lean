@@ -212,7 +212,7 @@ theorem pv_ovl_find {st : Store} (hwf : st.WF) {n : Handle} {N : ConLeche.Name} 
 theorem envOKV_ovl {st : Store} {V : EnvV} {img : StoreImg2} {e : EnvImg} {env : Env} {os : List ConstantInfo}
     (hwf : st.WF) (hr : EnvRep st V img e) (hd : V.base.decode st = some env)
     (hos : V.ovl.mapM st.decCI = some os) (hwk : WkOK st V.wk) :
-    EnvOKV st V ⟨os ++ env.consts, env.tables⟩ where
+    EnvOKV st V ⟨os ++ env.consts, env.tables, env.natUncert⟩ where
   decode := by
     unfold EnvV.decode
     rw [hd, hos] <;> rfl

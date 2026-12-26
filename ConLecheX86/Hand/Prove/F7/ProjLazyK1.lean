@@ -82,7 +82,7 @@ theorem r_k1 {k : Nat} (hk : XInfixAt codePL k) (npl f : Nat) (x : KArgs (ConLec
     have hrN : (BitVec.setWidth 64 (x1.img.us.getD (s.regs.rbp.toBitVec.toNat + 2) 0#32)).toNat = c := by
       rw [hbp]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hc32
     generalize BitVec.setWidth 64 (x1.img.us.getD (s.regs.rbp.toBitVec.toNat + 2) 0#32) = rN at hrN ⊢
-    have hF := hRn x.fe x1 x.σ hrep
+    have hF := (hRn x.fe x1 x.σ hrep).1
     have hwk5 := @id ((x1.hs.getD 5 0).toNat = x.fe.wk.get .natSuccName) hF.1
     obtain ⟨us0, hz70, hl0⟩ := hF.2.1
     have h70 := @id (70 < x1.hs.length) (ConLecheX86.Prove.F7.ReduceNat.slot70 hok.wf hz70)

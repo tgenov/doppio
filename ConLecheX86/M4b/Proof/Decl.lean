@@ -292,7 +292,7 @@ theorem checkDecl_ind_route {μ : CheckMode} {pins : List NatOpPinSet} {env : En
 /-- `find?` reads the constants only: the environment the read's view denotes and the installed one
 answer alike. -/
 theorem find?_pushDelta_dc (P : Env) (LP : List ConstantInfo) (QP : List ProjTable) :
-    (⟨LP.reverse ++ P.consts, P.tables⟩ : Env).find? = (P.pushDelta LP QP).find? := by
+    (⟨LP.reverse ++ P.consts, P.tables, P.natUncert⟩ : Env).find? = (P.pushDelta LP QP).find? := by
   funext n
   simp only [Env.find?, Env.pushDelta]
 
@@ -355,7 +355,7 @@ theorem checkIndDelta_bridge {fe : EnvV} {s s' : σ} {block : List CInfoH} {b : 
   have hV4 : EnvOKV (IndCtx.store s₄) fe Pf := (hI (σ := σ)).view hk4
   have hcs4 : cs.mapM (IndCtx.store s₄).decCI = some (ConLeche.blockConstants q) := by
     rw [← denoteCIList_eq_mapM]; exact denoteCIList_ext_dc st4.ext hcs
-  have hE : IFEnvOK ⟨(ConLeche.blockConstants q).reverse ++ Pf.consts, Pf.tables⟩ (fe.pushAll cs) s₄ :=
+  have hE : IFEnvOK ⟨(ConLeche.blockConstants q).reverse ++ Pf.consts, Pf.tables, Pf.natUncert⟩ (fe.pushAll cs) s₄ :=
     ⟨EnvOKV.pushAll hwf4 hV4 hcs4, ⟨Pf, Pf, fe, hk4, (EnvV.pushAll_base_dc cs fe).symm⟩⟩
   have c4 : CheckOK Pf Pf fe s₄ := ⟨st4.ok, hk4, hok0.ext⟩
   obtain ⟨c5, hx5, hread⟩ := recsRead_bridge (σ := σ) (Pf := Pf) c4 hE hrecs h9

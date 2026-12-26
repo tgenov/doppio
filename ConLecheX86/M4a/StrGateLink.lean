@@ -989,7 +989,7 @@ theorem binders_resolve {env : Env} (h : strCertEnvGuard env = true) :
     resolves env (.const natName []) = true ∧
       resolves env (.app (.const listName [.zero]) (.const uint8Name [])) = true := by
   simp only [strCertEnvGuard, Bool.and_eq_true] at h
-  have hb := byteLitStored_iff.mp (byteLitStored_of_supported h.1.1.1)
+  have hb := byteLitStored_iff.mp (byteLitStored_of_supported h.1.1.1.1.1)
   exact ⟨hb.1, by simp only [resolves, hb.2.2.2.2.2.2.2.2.2.1, hb.2.2.2.2.2.2.2.1, Bool.and_self]⟩
 
 theorem strCertPinH_link (A : ArmEnv C KOK) {pins : List NatOpPinSet} {pst pst' : Pins.PinSt} {inl : Handle × Handle}
@@ -1035,7 +1035,7 @@ theorem ofListGateH_spec (A : ArmEnv C KOK) {pins : List NatOpPinSet} {pst pst' 
     (hN : cv.name ∈ ofListGateNames) (hvf : value.hasFvar = false) (hpins : PinsNoStr pins)
     (hrun : ofListGateH C pins pst inl V ci c s = .ok (pst', s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
-      checkOfListGate (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name =
+      checkOfListGate (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name =
         .ok () := by
   unfold ofListGateH at hrun
   obtain ⟨N, s₀, h₀, h₁⟩ := wm_bind hrun
@@ -1043,10 +1043,10 @@ theorem ofListGateH_spec (A : ArmEnv C KOK) {pins : List NatOpPinSet} {pst pst' 
   rw [hc] at hcN
   obtain ⟨rfl⟩ := Option.some.inj hcN
   rw [hs₀] at h₁
-  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ :=
+  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ :=
     .inr ⟨ci, _, rfl, rfl, hci⟩
   obtain ⟨g, s₁, h₂, h₃⟩ := wm_bind h₁
-  have hg : ofListEnvOk env ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name = g ∧ s = s₁ := by
+  have hg : ofListEnvOk env ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = g ∧ s = s₁ := by
     unfold ofListEnvH at h₂
     rw [(A.envOK hk).decode, (hD₂.envOK (A.wf hk) (A.envOK hk)).decode] at h₂
     simp only [Except.ok.injEq, Prod.mk.injEq] at h₂
@@ -1137,7 +1137,7 @@ theorem ofListGateH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A :
     (hN : cv.name ∈ ofListGateNames) (hvf : value.hasFvar = false) (_hvr : resolves env value = true)
     (hpins : PinsNoStr pins) (hrun : ofListGateH C pins pst inl V ci c s = .ok (pst', s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
-      checkOfListGate (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name =
+      checkOfListGate (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name =
         .ok () :=
   ofListGateH_spec A henv hk hin hci hc hN hvf hpins hrun
 
@@ -1180,7 +1180,7 @@ theorem ofListGateH_pa {C : CoreI} {KOKP : Env → Env → EnvV → C.CS → Pro
     (hvr : resolves P e = true) (hpins : PinsNoStr pins)
     (hrun : ofListGateH C pins pst inl V c c.cv.name s = .ok (pst', s')) :
     KOKP P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      checkOfListGate (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = .ok () := by
+      checkOfListGate (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = .ok () := by
   obtain ⟨hk', hx, hr⟩ := ofListGateH_link A (env := P) hP ⟨hk, hP⟩ hin hci (decCI_name hci)
     (List.contains_iff_mem.mp hn) hf hvr hpins hrun
   exact ⟨hk'.1, hx, hr⟩

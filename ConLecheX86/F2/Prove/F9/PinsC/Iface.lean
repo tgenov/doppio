@@ -89,7 +89,7 @@ theorem litBasis_of_decl {st st' : Store} {V : EnvV} {lr : BitVec 64} {hs : List
     unfold EnvT.findH Store.declOf; rw [hd]
   have ef : ∀ sl, ConLecheX86.Prove.F7.LitOk.foundBase st' V hs sl = ConLecheX86.Prove.F7.LitOk.foundBase st V hs sl :=
     fun sl => by simp only [ConLecheX86.Prove.F7.LitOk.foundBase, e]
-  exact ⟨h.1.trans (ef _).symm, h.2.trans (by rw [ef, ef])⟩
+  exact ⟨h.1.trans (ef _).symm, h.2.1.trans (by rw [ef, ef]), h.2.2⟩
 
 /-- **The access facts of the cells**. -/
 def QAcc [XHost] {T : Tables2} (x : QX T) : Prop :=

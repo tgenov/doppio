@@ -109,12 +109,34 @@ theorem r_char (g : A.G) :
     X86WP.tgt_label ?_
   clear hd ha hw1 hl1
   intro s2 g2 hr2 hg2 hlo2 hf2 hV2
+  have hL708 : RdOK (s.regs.r14.toBitVec + 708#64) 4 := by
+    rw [h14S]; exact (X86WP.RdOK.of_wr hA.2.1).sub 708 4 (by decide)
+  refine rd_lit708 hP hlo2 hA.1 (S := x.S) (B := x.B) (d := x.d) (σ := x.σ) (g := g2) (by xent) h14S
+    (fun lr hnu hdL => ?_)
   refine rd_slotN hP hlo2 hA.1 (S := x.S) (B := x.B) (d := x.d) (σ := x.σ) (g := g2) (by xent) h14S 33 8324 (by decide)
     (by decide) hG.nBle (fun w hw1 hl1 ha hd => ?_)
+  have hnuEnv : (A.fv x.σ g2).base.natUncert = env.natUncert := by
+    have hdV := hV2.decode
+    simp only [EnvV.decode, EnvT.decode, Option.bind_eq_bind, Option.bind_eq_some_iff,
+      Option.pure_def, Option.some.injEq] at hdV
+    obtain ⟨_, ⟨_, _, _, _, rfl⟩, _, _, rfl⟩ := hdV
+    rfl
   xrun hk
   · xend
     exact Or.inr ⟨giveUpAt_of GiveUp.decline h14 h15 (by first | rfl | exact hdf) ⟨rfl, rfl, rfl, rfl⟩, by xdrop hm⟩
-  have hb2 := resZ_true hr2 (by assumption)
+  rename_i h2t
+  refine X86WP.wpS_test (X86WP.RdM.mem X86WP.AddrEq.base_disp hdL hL708) X86WP.OpRdM.imm ?_
+  xrun hk
+  · xend
+    exact Or.inr ⟨giveUpAt_of GiveUp.decline h14 h15 (by first | rfl | exact hdf) ⟨rfl, rfl, rfl, rfl⟩, by xdrop hm⟩
+  rename_i hu64
+  have hb2 := resZ_true hr2 h2t
+  have hbleU : env.isNatUncert natBleName = false := by
+    have ht := ConLecheX86.F2.Prove.View.NatUncert.test64_iff hnu
+    rw [hnuEnv] at ht
+    have ht' : (!env.natUncert.contains natBleName) = true := by rw [← ht, hu64]; rfl
+    simpa [Env.isNatUncert] using ht'
+  clear hdL hL708 hnu hnuEnv hu64 h2t
   refine g_find hFL Fm (by xent) hst hsp rfl h14 h15 h14t h15t hlo2 (by lia) hA hV2 hF X86WP.tgt_label hw1 hl1 rfl ?_
   clear hd ha hw1 hl1
   intro s3 g3 hr3 hg3 hlo3 hf3 hV3
@@ -164,7 +186,7 @@ theorem r_char (g : A.G) :
     · show ofListGateHF2 A.C _ _ _ (A.fv x.σ x.g) _ _ _ = gateLoopHF2 A.C (A.fv x.σ g6) (litFlOf env) (some (cv.name, v))
         charStmts none charFld x.σ.inl 0 x.σ.pst x.σ.pins x.σ.core
       rw [hff]
-      exact charOfNat_run hLF hw hV0 hlps hnm htyE hE hch hb2 hb3 hb4 hb5 hb6
+      exact charOfNat_run hLF hw hV0 hlps hnm htyE hE hch hb2 hb3 hb4 hb5 hb6 hbleU
   · rw [taskC_words t.regs.rsp.toBitVec h14S]
     unfold Fr TaskW
     rw [a3, a4, a5]

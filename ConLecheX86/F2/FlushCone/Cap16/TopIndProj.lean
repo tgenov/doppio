@@ -78,8 +78,8 @@ def afterProj (x : PromoArgs2 V) (gh : Ghost V) (k0 : Nat) (c : CInfoH) (p : Nat
     (img' : StoreImg2) (vi' : V.Img) (tab' : ProjTab) : Ghost V :=
   { st := st', img := img', vi := vi', e := gh.e.setHalves (2 * p) (ConLecheX86.Prove.Cap16.TopInd.projHalves tab'),
     V := ⟨pConsts gh k0 c p tab', ((List.range (pConsts gh k0 c p tab').size).filterMap
-      (tableOfK ⟨⟨pConsts gh k0 c p tab', gh.V.tables⟩, [], x.fe.wk⟩
-        (setHalves gh.e.ews (2 * p) (ConLecheX86.Prove.Cap16.TopInd.projHalves tab')) gh.e.off)).toArray⟩,
+      (tableOfK ⟨⟨pConsts gh k0 c p tab', gh.V.tables, gh.V.natUncert⟩, [], x.fe.wk⟩
+        (setHalves gh.e.ews (2 * p) (ConLecheX86.Prove.Cap16.TopInd.projHalves tab')) gh.e.off)).toArray, gh.V.natUncert⟩,
     rho := rhoP gh p tab', i := gh.i, sc := gh.sc }
 
 /-- What `projC`'s post says, at the call's ghost, without the access fact (which `BodyMem` carries). -/

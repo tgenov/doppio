@@ -19,85 +19,85 @@ public section
 
 namespace Doppio.Bytes.Binary
 
-theorem code150 : Laid false labels text 52846 ConLecheX86.Text.Version37.fn.ib_open_pis 53006 :=
+theorem code150 : Laid false labels text 52876 ConLecheX86.Text.Version37.fn.ib_open_pis 53036 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code151 : Laid false labels text 53006 ConLecheX86.Text.Version37.fn.ib_param_levels 53114 :=
+theorem code151 : Laid false labels text 53036 ConLecheX86.Text.Version37.fn.ib_param_levels 53144 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code152 : Laid false labels text 53114 ConLecheX86.Text.Version37.fn.ib_params_ok 53228 :=
+theorem code152 : Laid false labels text 53144 ConLecheX86.Text.Version37.fn.ib_params_ok 53258 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code153 : Laid false labels text 53228 ConLecheX86.Text.Version37.fn.ib_pi_binders 53317 :=
+theorem code153 : Laid false labels text 53258 ConLecheX86.Text.Version37.fn.ib_pi_binders 53347 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code154 : Laid false labels text 53317 ConLecheX86.Text.Version37.fn.ib_read_block.seg0 54226 :=
+theorem code154 : Laid false labels text 53347 ConLecheX86.Text.Version37.fn.ib_read_block.seg0 54256 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code155 : Laid false labels text 54226 ConLecheX86.Text.Version37.fn.ib_read_block.seg1 54233 :=
+theorem code155 : Laid false labels text 54256 ConLecheX86.Text.Version37.fn.ib_read_block.seg1 54263 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code156 : Laid false labels text 54233 ConLecheX86.Text.Version37.fn.ib_rec_fire 54635 :=
+theorem code156 : Laid false labels text 54263 ConLecheX86.Text.Version37.fn.ib_rec_fire 54665 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code157 : Laid false labels text 54635 ConLecheX86.Text.Version37.fn.ib_rec_k_expected 54731 :=
+theorem code157 : Laid false labels text 54665 ConLecheX86.Text.Version37.fn.ib_rec_k_expected 54761 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code158 : Laid false labels text 54731 ConLecheX86.Text.Version37.fn.ib_rec_target 54824 :=
+theorem code158 : Laid false labels text 54761 ConLecheX86.Text.Version37.fn.ib_rec_target 54854 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code159 : Laid false labels text 54824 ConLecheX86.Text.Version37.fn.ib_rec_ty_check 55122 :=
+theorem code159 : Laid false labels text 54854 ConLecheX86.Text.Version37.fn.ib_rec_ty_check 55152 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code160 : Laid false labels text 55122 ConLecheX86.Text.Version37.fn.ib_reduce_members 55476 :=
+theorem code160 : Laid false labels text 55152 ConLecheX86.Text.Version37.fn.ib_reduce_members 55506 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code161 : Laid false labels text 55476 ConLecheX86.Text.Version37.fn.ib_replace_apps 56233 :=
+theorem code161 : Laid false labels text 55506 ConLecheX86.Text.Version37.fn.ib_replace_apps 56263 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code162 : Laid false labels text 56233 ConLecheX86.Text.Version37.fn.ib_replace_fvars.seg0 57044 :=
+theorem code162 : Laid false labels text 56263 ConLecheX86.Text.Version37.fn.ib_replace_fvars.seg0 57074 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code163 : Laid false labels text 57044 ConLecheX86.Text.Version37.fn.ib_replace_fvars.seg1 57220 :=
+theorem code163 : Laid false labels text 57074 ConLecheX86.Text.Version37.fn.ib_replace_fvars.seg1 57250 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code164 : Laid false labels text 57220 ConLecheX86.Text.Version37.fn.ib_rule_binds 57247 :=
+theorem code164 : Laid false labels text 57250 ConLecheX86.Text.Version37.fn.ib_rule_binds 57277 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code165 : Laid false labels text 57247 ConLecheX86.Text.Version37.fn.ib_rule_out_all 57432 :=
+theorem code165 : Laid false labels text 57277 ConLecheX86.Text.Version37.fn.ib_rule_out_all 57462 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code166 : Laid false labels text 57432 ConLecheX86.Text.Version37.fn.ib_rule_reads 57627 :=
+theorem code166 : Laid false labels text 57462 ConLecheX86.Text.Version37.fn.ib_rule_reads 57657 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code167 : Laid false labels text 57627 ConLecheX86.Text.Version37.fn.ib_stream_closed 57704 :=
+theorem code167 : Laid false labels text 57657 ConLecheX86.Text.Version37.fn.ib_stream_closed 57734 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code168 : Laid false labels text 57704 ConLecheX86.Text.Version37.fn.ib_stream_k_check 57833 :=
+theorem code168 : Laid false labels text 57734 ConLecheX86.Text.Version37.fn.ib_stream_k_check 57863 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code169 : Laid false labels text 57833 ConLecheX86.Text.Version37.fn.ib_stream_nested_ok 58249 :=
+theorem code169 : Laid false labels text 57863 ConLecheX86.Text.Version37.fn.ib_stream_nested_ok 58279 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code170 : Laid false labels text 58249 ConLecheX86.Text.Version37.fn.ib_stream_recs_check 58403 :=
+theorem code170 : Laid false labels text 58279 ConLecheX86.Text.Version37.fn.ib_stream_recs_check 58433 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code171 : Laid false labels text 58403 ConLecheX86.Text.Version37.fn.ib_stream_rules_check 58629 :=
+theorem code171 : Laid false labels text 58433 ConLecheX86.Text.Version37.fn.ib_stream_rules_check 58659 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code172 : Laid false labels text 58629 ConLecheX86.Text.Version37.fn.ib_stream_rules_shape 58692 :=
+theorem code172 : Laid false labels text 58659 ConLecheX86.Text.Version37.fn.ib_stream_rules_shape 58722 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code173 : Laid false labels text 58692 ConLecheX86.Text.Version37.fn.ib_strip_pis 58852 :=
+theorem code173 : Laid false labels text 58722 ConLecheX86.Text.Version37.fn.ib_strip_pis 58882 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code174 : Laid false labels text 58852 ConLecheX86.Text.Version37.fn.ib_struct_ctor_resid 59034 :=
+theorem code174 : Laid false labels text 58882 ConLecheX86.Text.Version37.fn.ib_struct_ctor_resid 59064 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code175 : Laid false labels text 59034 ConLecheX86.Text.Version37.fn.ib_struct_proj_bodies 59285 :=
+theorem code175 : Laid false labels text 59064 ConLecheX86.Text.Version37.fn.ib_struct_proj_bodies 59315 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code176 : Laid false labels text 59285 ConLecheX86.Text.Version37.fn.ib_struct_used_later 59328 :=
+theorem code176 : Laid false labels text 59315 ConLecheX86.Text.Version37.fn.ib_struct_used_later 59358 :=
   .of_fast binary_wf (by decide +kernel)
 
 end Doppio.Bytes.Binary

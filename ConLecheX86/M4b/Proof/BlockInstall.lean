@@ -967,7 +967,7 @@ private theorem find_none_of_ext_bi' {env : Env} (h : Kept.EnvExtT Pf env) {n : 
 
 private theorem EnvOKV.pushOvl_bi' {st : Store} (hwf : st.WF) {V : EnvV} {env : Env}
     (h : EnvOKV st V env) {c : CInfoH} {cP : ConstantInfo} (hc : st.decCI c = some cP) :
-    EnvOKV st (V.pushOvl c) ⟨cP :: env.consts, env.tables⟩ where
+    EnvOKV st (V.pushOvl c) ⟨cP :: env.consts, env.tables, env.natUncert⟩ where
   decode := by
     have hd := h.decode
     simp only [EnvV.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
@@ -1001,19 +1001,19 @@ constant's name is not the prefix's (the duplicate check's verdict). -/
 private theorem EnvRel.push_bi' {st : Store} (hwf : st.WF) {fe : EnvV} {env : Env}
     (h : EnvRel Pf env fe st) {c : CInfoH} {cP : ConstantInfo} (hc : st.decCI c = some cP)
     (hfr : Pf.find? cP.name = none) :
-    EnvRel Pf ⟨cP :: env.consts, env.tables⟩ (fe.push c) st := by
+    EnvRel Pf ⟨cP :: env.consts, env.tables, env.natUncert⟩ (fe.push c) st := by
   have hfind : ∀ n, n ≠ cP.name →
-      Env.find? ⟨cP :: env.consts, env.tables⟩ n = env.find? n := by
+      Env.find? ⟨cP :: env.consts, env.tables, env.natUncert⟩ n = env.find? n := by
     intro n hn
     have hb : (cP.name == n) = false := by
       simp only [beq_eq_false_iff_ne, ne_eq]; exact fun he => hn he.symm
     simp only [Env.find?, List.find?_cons, hb]
-  refine ⟨EnvOKV.pushOvl_bi' hwf h.ienv hc, ⟨fun n ci hP => ?_, fun T hT => ?_, h.ext.facts⟩⟩
+  refine ⟨EnvOKV.pushOvl_bi' hwf h.ienv hc, ⟨fun n ci hP => ?_, fun T hT => ?_, h.ext.facts, h.ext.natUncert⟩⟩
   · have hn : n ≠ cP.name := by rintro rfl; rw [hfr] at hP; exact nomatch hP
     rw [hfind n hn]; exact h.ext.find n ci hP
   · have hn : T ≠ cP.name := by
       rintro rfl; rw [hfr] at hT; exact nomatch hT
-    have e2 : Env.findTable? ⟨cP :: env.consts, env.tables⟩ T = env.findTable? T := by
+    have e2 : Env.findTable? ⟨cP :: env.consts, env.tables, env.natUncert⟩ T = env.findTable? T := by
       unfold Env.findTable?; rw [hfind T hn]
     rw [e2]; exact h.ext.table T hT
 

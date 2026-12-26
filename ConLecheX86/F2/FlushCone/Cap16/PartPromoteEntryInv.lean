@@ -227,6 +227,7 @@ theorem entry_inv {V : Tables2}
       packed := tiles_cap hA.packed x.pl
       grows := ConLecheX86.Link.Kept.Grows.refl _
       c5_eq := fun _ _ _ => rfl
+      natUncert := rfl
       cache := by
         intro h hP hlt
         have h1 : h < x.stc.top := hlt

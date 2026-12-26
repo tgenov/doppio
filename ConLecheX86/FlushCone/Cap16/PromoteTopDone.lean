@@ -136,8 +136,8 @@ theorem filterMap_congr' {α β : Type} {f g : α → Option β} {l : List α} (
     rw [h a (by simp), ih (fun b hb => h b (by simp [hb]))]
 
 omit [XHost] in
-theorem envT_ext : ∀ {A B : EnvT}, A.consts = B.consts → A.tables = B.tables → A = B
-  | ⟨_, _⟩, ⟨_, _⟩, rfl, rfl => rfl
+theorem envT_ext : ∀ {A B : EnvT}, A.consts = B.consts → A.tables = B.tables → A.natUncert = B.natUncert → A = B
+  | ⟨_, _, _⟩, ⟨_, _, _⟩, rfl, rfl, rfl => rfl
 
 theorem resOK_cut {st z : Store} {P : Nat} {env : ConLeche.Env} (hwf : st.WF)
     (hnb : ∀ h : Handle, h < P → z.nodes[h]? = st.nodes[h]?)

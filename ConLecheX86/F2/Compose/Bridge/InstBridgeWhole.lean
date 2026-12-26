@@ -83,6 +83,7 @@ def InstKeptLitBasis : Prop :=
     ConLecheX86.F2.Prove.View.KeptMore (EnvV.ofT E wk) k σ →
     (∀ h k, σ.store.declOf h = k + 1 → k < E.consts.size) →
     ConLecheX86.Prove.Env.Block.LitView (ConLecheX86.Prove.Env.Block.instAll wk cs (σ.store, E)).1 lr →
+    (∀ i, 32 ≤ i → i < 64 → lr.getLsbD i = k.lr.getLsbD i) →
     ConLecheX86.Prove.View.LitBasisWk (ConLecheX86.Prove.Env.Block.instAll wk cs (σ.store, E)).1
       (EnvV.ofT (ConLecheX86.Prove.Env.Block.envAfter wk σ.store E cs Q) wk) lr
 

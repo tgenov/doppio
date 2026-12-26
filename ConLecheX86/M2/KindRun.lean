@@ -60,30 +60,38 @@ theorem kind_envWF (henv : EnvWF E) (h : checkDeclKind (pureOps .verified) pins 
     · exact hI.elim) henv (kindRun_of h)
 
 theorem kind_pushes_fresh (h : checkDeclKind (pureOps .verified) pins E d = .ok E') :
-    E' = E.pushDelta (declConstants d) (declTables d) ∧
+    (E'.consts = (E.pushDelta (declConstants d) (declTables d)).consts ∧
+      E'.tables = (E.pushDelta (declConstants d) (declTables d)).tables) ∧
+      (∀ c, (E.find? c).isSome = true → E'.isNatUncert c = E.isNatUncert c) ∧
       ((declConstants d).map (·.name)).Nodup ∧ ∀ c ∈ declConstants d, E.find? c.name = none := by
-  suffices hs : E' = E.pushDelta (declConstants d) (declTables d) ∧
+  suffices hs : (E'.consts = (E.pushDelta (declConstants d) (declTables d)).consts ∧
+      E'.tables = (E.pushDelta (declConstants d) (declTables d)).tables) ∧
+      (∀ c, (E.find? c).isSome = true → E'.isNatUncert c = E.isNatUncert c) ∧
       FreshNames E ((declConstants d).map (·.name)) from
-    ⟨hs.1, hs.2.1, fun c hc => hs.2.2 _ (List.mem_map_of_mem hc)⟩
+    ⟨hs.1, hs.2.1, hs.2.2.1, fun c hc => hs.2.2.2 _ (List.mem_map_of_mem hc)⟩
   have hrun := kindRun_of h
   cases d with
   | defnDecl cv value hint =>
-    obtain ⟨type', value', hcv, hvf, rfl, -, -⟩ := hrun
+    obtain ⟨type', value', hcv, hvf, hres, -, -⟩ := hrun
     obtain ⟨rfl, hfr⟩ := constantValRun_type hcv
     obtain rfl : value' = value := hvf.2.2.1
-    exact ⟨rfl, freshNames_one hfr⟩
+    rcases hres with ⟨rfl, _⟩ | ⟨_, rfl⟩
+    · exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one hfr⟩
+    · refine ⟨⟨rfl, rfl⟩, fun c hc => ?_, freshNames_one hfr⟩
+      have hne : c ≠ cv.name := fun he => by rw [he, hfr] at hc; exact nomatch hc
+      simp [Env.markNatUncert, Env.isNatUncert, hne]
   | thmDecl cv value =>
     obtain ⟨-, type', value', hcv, -, -, rfl⟩ := hrun
     obtain ⟨rfl, hfr⟩ := constantValRun_type hcv
-    exact ⟨rfl, freshNames_one hfr⟩
+    exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one hfr⟩
   | opaqueDecl cv value =>
     obtain ⟨-, type', value', hcv, -, rfl, -⟩ := hrun
     obtain ⟨rfl, hfr⟩ := constantValRun_type hcv
-    exact ⟨rfl, freshNames_one hfr⟩
+    exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one hfr⟩
   | axiomDecl cv =>
     rcases hrun with ⟨hq, -, -, -, hfr, rfl⟩ | ⟨hqs, type', -, hcv, hdisj⟩
     · simp only [declConstants, declTables, ite_eq_left hq]
-      exact ⟨rfl, freshNames_one (Option.isNone_iff_eq_none.mp hfr)⟩
+      exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one (Option.isNone_iff_eq_none.mp hfr)⟩
     · obtain ⟨rfl, hfr⟩ := constantValRun_type hcv
       dsimp only at hdisj
       simp only [declConstants, declTables, ite_eq_right hqs]
@@ -94,18 +102,18 @@ theorem kind_pushes_fresh (h : checkDeclKind (pureOps .verified) pins E d = .ok 
           rw [stdAxiomOk_sorry he] at this
           exact nomatch this
         rw [ite_eq_right hs]
-        exact ⟨rfl, freshNames_one hfr⟩
+        exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one hfr⟩
       · have hs : cv.name ≠ sorryAxName := by rw [hn]; decide
         rw [ite_eq_right hs]
-        exact ⟨rfl, freshNames_one hfr⟩
+        exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one hfr⟩
       · have hs : cv.name ≠ sorryAxName := by rcases hn with hn | hn <;> rw [hn] <;> decide
         rw [ite_eq_right hs]
-        exact ⟨rfl, freshNames_one hfr⟩
+        exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one hfr⟩
       · rw [ite_eq_left hs]
-        exact ⟨rfl, List.nodup_nil, fun _ h => nomatch h⟩
+        exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, List.nodup_nil, fun _ h => nomatch h⟩
   | quotDecl k cv =>
     obtain ⟨-, -, -, hfr, rfl⟩ := hrun
-    exact ⟨rfl, freshNames_one (Option.isNone_iff_eq_none.mp hfr)⟩
+    exact ⟨⟨rfl, rfl⟩, fun _ _ => rfl, freshNames_one (Option.isNone_iff_eq_none.mp hfr)⟩
   | indDecl block nP =>
     simp only [DeclKindRun, DeclIndRunDispatchK] at hrun
     have hK := h
@@ -123,19 +131,24 @@ theorem kind_pushes_fresh (h : checkDeclKind (pureOps .verified) pins E d = .ok 
           | error e => rw [hr] at hK2; exact nomatch hK2
           | ok u => rw [hr] at hK2; exact Except.ok.inj hK2
         subst he
-        exact ⟨checkBlock_pushes hK1, blockRun_fresh (readBlock_declared hbp) hrun⟩
+        have hp := checkBlock_pushes hK1
+        exact ⟨⟨by rw [hp], by rw [hp]⟩, by rw [hp]; intro _ _; rfl, blockRun_fresh (readBlock_declared hbp) hrun⟩
       · rw [ite_eq_right hok] at hK
         exact nomatch hK
 
 theorem envExt_of_kind (hS : StoredFactsT E) (h : checkDeclKind (pureOps .verified) pins E d = .ok E') :
     EnvExtT E E' := by
-  obtain ⟨hp, -, hfr⟩ := kind_pushes_fresh h
-  rw [hp]
-  refine envExt_pushDelta hS hfr fun t ht => ?_
-  obtain ⟨cv, caps, hm, hn⟩ := declTables_former ht
-  have := hfr _ hm
-  simp only [ConstantInfo.name, ConstantInfo.toConstantVal] at this
-  rw [← hn]; exact this
+  obtain ⟨⟨hc, ht⟩, hnu, -, hfr⟩ := kind_pushes_fresh h
+  have hex := envExt_pushDelta hS hfr (Q := declTables d) fun t ht' => by
+    obtain ⟨cv, caps, hm, hn⟩ := declTables_former ht'
+    have := hfr _ hm
+    simp only [ConstantInfo.name, ConstantInfo.toConstantVal] at this
+    rw [← hn]; exact this
+  refine ⟨fun n ci hf => ?_, fun T hT => ?_, hS, hnu⟩
+  · have h1 := hex.find n ci hf
+    simp only [Env.find?, hc]; exact h1
+  · have h1 := hex.table T hT
+    simp only [Env.findTable?, Env.find?, hc, ht]; exact h1
 
 private theorem declTables_ctor {t : ProjTable} (ht : t ∈ declTables d) :
     ∃ cv nP nF T, .ctorInfo cv nP nF T ∈ declConstants d ∧ cv.name = t.ctor := by
@@ -169,17 +182,21 @@ theorem find?_self_of_nodup {c : ConstantInfo} :
       exact find?_self_of_nodup hn.2 h
 
 theorem kind_tabCtor (hE : TabCtor E) (h : checkDeclKind (pureOps .verified) pins E d = .ok E') : TabCtor E' := by
-  obtain ⟨hp, hnd, hfr⟩ := kind_pushes_fresh h
-  rw [hp]
-  refine hE.push (fun n ci hf => ?_) fun t ht => ?_
-  · rw [find?_pushDelta_of_not (fun c hc he => by rw [← he, hfr c hc] at hf; exact nomatch hf)]
-    exact hf
-  · obtain ⟨cv, nP, nF, T, hm, hn⟩ := declTables_ctor ht
+  obtain ⟨⟨hc, ht⟩, -, hnd, hfr⟩ := kind_pushes_fresh h
+  have h1 := hE.push (L := declConstants d) (Q := declTables d) (fun n ci hf => by
+    rw [find?_pushDelta_of_not (fun c hc' he => by rw [← he, hfr c hc'] at hf; exact nomatch hf)]
+    exact hf) (fun t ht' => by
+    obtain ⟨cv, nP, nF, T, hm, hn⟩ := declTables_ctor ht'
     refine ⟨cv, nP, nF, T, ?_⟩
     have hf := find?_self_of_nodup hnd hm
     have he : (ConstantInfo.ctorInfo cv nP nF T).name = t.ctor := hn
     rw [he] at hf
     rw [find?_pushDelta, find?_reverse_of_nodup ConstantInfo.name t.ctor hnd, hf]
-    rfl
+    rfl)
+  intro t htm
+  rw [ht] at htm
+  obtain ⟨cv, nP, nF, T, hf⟩ := h1 t htm
+  refine ⟨cv, nP, nF, T, ?_⟩
+  simp only [Env.find?, hc]; exact hf
 
 end ConLecheX86.Link.Kept

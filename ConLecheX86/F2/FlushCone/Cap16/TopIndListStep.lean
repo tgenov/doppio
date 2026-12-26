@@ -205,6 +205,7 @@ theorem allStep_checkpoint (V : Tables2) : AllStep V := by
       packed := hpl.packed hinv.packed
       grows := hinv.grows.trans hpl.grows
       cache := GoLeafArms.cz_trans hinv.wf hinv.imgok hgrow himg.wf (promotedList_keeps hpl) hinv.cache hcz
+      natUncert := hinv.natUncert
       et := hinv.et
       off := hinv.off
       tapp := hgrow.tabs.1.trans hinv.tapp

@@ -18,8 +18,8 @@ def RecFree (env : Env) : Prop :=
 theorem RecFree.empty : RecFree Env.empty := fun _ _ _ _ _ _ h => by simp [Env.find?, Env.empty] at h
 
 /-- A constant in front that is no recursor, or one with a name that is no operation's and not `Nat.succ`'s. -/
-theorem RecFree.cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} (h : RecFree env)
-    (hc : ∀ cv mI rP isK rules, c = .recInfo cv mI rP isK rules → natOpName c.name = false ∧ c.name ≠ natSuccName) : RecFree ⟨c :: env.consts, ts⟩ := by
+theorem RecFree.cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} {us : List Name} (h : RecFree env)
+    (hc : ∀ cv mI rP isK rules, c = .recInfo cv mI rP isK rules → natOpName c.name = false ∧ c.name ≠ natSuccName) : RecFree ⟨c :: env.consts, ts, us⟩ := by
   intro n cv mI rP isK rules hf
   simp only [Env.find?, List.find?_cons] at hf
   split at hf

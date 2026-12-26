@@ -96,7 +96,7 @@ theorem r_aLit {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hn
       rw [h14']; exact hacc2.2.2.2.1
     have hax2' : s2.regs.rax.toBitVec.toNat < x2.img.us.length := by
       simp only [Handle] at hw3 hax2 ⊢; lia
-    have hF2 := hV x.fe x2 σ2 hrep2
+    have hF2 := (hV x.fe x2 σ2 hrep2).1
     obtain ⟨us0', hz70', hl0'⟩ := hF2.2.1
     have h70' : 70 < x2.hs.length := slot70 hok2.wf hz70'
     have hR70 : RdOK (s.regs.r14.toBitVec + 8472#64) 4 := RdOK.within hH2 (by rw [hs_off70]; lia)

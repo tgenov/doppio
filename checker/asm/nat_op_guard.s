@@ -55,6 +55,13 @@ nat_op_guard__dep:
         addl    $1, %ebp
         cmpl    %r13d, %edi
         je      nat_op_guard__dep
+        movzbl  20(%r15,%rdi,4), %ecx
+        andl    $31, %ecx
+        subl    $8, %ecx
+        movl    $1, %eax
+        shll    %cl, %eax
+        testl   %eax, 708(%r14)
+        jne     nat_op_guard__no
         callq   env_find
         testq   %rax, %rax
         je      nat_op_guard__no

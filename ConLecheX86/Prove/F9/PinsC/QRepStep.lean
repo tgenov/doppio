@@ -81,8 +81,8 @@ theorem EnvOKV.grow' {st st' : Store} {V : EnvV} {env : Env}
             have hdv : (st.decodeN n).isSome := hwf0.decodes_of_node hv
             obtain ⟨N', hN'⟩ := Option.isSome_iff_exists.mp hdv
             exact absurd hN' (hnone N')
-      have hr : Env.find? ⟨os ++ envb.consts, envb.tables⟩ N = none := by
-        cases hf : Env.find? ⟨os ++ envb.consts, envb.tables⟩ N with
+      have hr : Env.find? ⟨os ++ envb.consts, envb.tables, envb.natUncert⟩ N = none := by
+        cases hf : Env.find? ⟨os ++ envb.consts, envb.tables, envb.natUncert⟩ N with
         | none => rfl
         | some ci =>
           obtain ⟨hm, hname⟩ := EnvGrow.find?_name hf

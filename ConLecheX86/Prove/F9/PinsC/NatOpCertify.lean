@@ -31,7 +31,7 @@ nat_op_certify:
   movl %edi, %ebx
   callq nat_op_guard
   testl %eax, %eax
-  je cl_decline
+  je nat_op_certify__fail_idx
   movl 12(%rdx), %r12d
   addq %r14, %r12
   movl (%r12), %r13d
@@ -71,9 +71,24 @@ nat_op_certify__cert:
   movl $2, %edx
   callq defeq
   testl %eax, %eax
-  je cl_decline
+  je nat_op_certify__fail
   addl $1, %ebp
   jmp nat_op_certify__cert⸩
+
+def b4_fail_idx : Program := ⸨prog|
+nat_op_certify__fail_idx:
+  shlq $5, %rbx
+  addq 1080(%r14), %rbx⸩
+
+def b4_fail : Program := ⸨prog|
+nat_op_certify__fail:
+  movl 8(%rbx), %eax
+  movzbl 20(%r15,%rax,4), %ecx
+  andl $31, %ecx
+  subl $8, %ecx
+  movl $1, %eax
+  shll %cl, %eax
+  orl %eax, 708(%r14)⸩
 
 def b4 : Program := ⸨prog|
 nat_op_certify__done:
@@ -84,7 +99,7 @@ nat_op_certify__done:
   popq %rbx
   retq⸩
 
-def code : Program := b0 ++ b1 ++ b2 ++ b3 ++ b4
+def code : Program := b0 ++ b1 ++ b2 ++ b3 ++ b4_fail_idx ++ b4_fail ++ b4
 
 /-! ## Hypotheses of the theorem that are not callee contracts -/
 
@@ -141,6 +156,8 @@ inductive Cut (St G : Type)
   | entry
   | subst (N : Name) (j : Nat) (σ : St) (g : G) (ps : List (Handle × Handle)) (fw : List (BitVec 64))
   | cert (N : Name) (j : Nat) (σ1 σ : St) (g : G) (ps : List (Handle × Handle)) (e : Nat) (fw : List (BitVec 64))
+  | failIdx (N : Name) (j : Nat) (σ : St) (g : G) (fw : List (BitVec 64))
+  | fail (N : Name) (j : Nat) (σ : St) (g : G) (fw : List (BitVec 64))
 
 /-! ## Small facts -/
 

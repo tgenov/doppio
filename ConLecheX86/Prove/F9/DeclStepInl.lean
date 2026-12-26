@@ -96,7 +96,17 @@ theorem defnM_inl {cv : CValH} {v : Handle} {hint : ReducibilityHint} {σ σ' : 
               · cases h4; rfl
             have e3 : σ3.inl = σ2.inl := by
               split at h3
-              · exact liftC_inl h3
+              · unfold natOpStep at h3
+                rcases h3' : liftC C (K.natOpArmH _ _ _) σ2 with e | ⟨b, σ'⟩
+                · rw [h3'] at h3; cases h3
+                · rw [h3'] at h3
+                  have hi := liftC_inl h3'
+                  cases b
+                  · dsimp only at h3
+                    cases hd : (C.store σ'.core).decodeN cv.name with
+                    | none => rw [hd] at h3; cases h3
+                    | some N => rw [hd] at h3; cases h3; exact hi
+                  · cases h3; exact hi
               · cases h3; rfl
             rw [installH_inl h, e6, e5, e4, e3, valueM_inl h2, checkConstantValM_inl h1]
 

@@ -54,12 +54,14 @@ theorem natTrioB_of {E : Env}
   cases a <;> cases b <;> cases c <;> simp
 
 theorem bool_of_B {E : Env} (h : boolB E = true) :
-    (E.find? natBeqName).isSome = true ∨ (E.find? natBleName).isSome = true →
+    ((E.find? natBeqName).isSome = true ∧ E.isNatUncert natBeqName = false) ∨
+      ((E.find? natBleName).isSome = true ∧ E.isNatUncert natBleName = false) →
       (E.find? boolTrueName).isSome = true ∧ (E.find? boolFalseName).isSome = true := by
   revert h; unfold boolB
-  generalize (E.find? natBeqName).isSome = a; generalize (E.find? natBleName).isSome = b
+  generalize (E.find? natBeqName).isSome = a; generalize E.isNatUncert natBeqName = ua
+  generalize (E.find? natBleName).isSome = b; generalize E.isNatUncert natBleName = ub
   generalize (E.find? boolTrueName).isSome = c; generalize (E.find? boolFalseName).isSome = e
-  cases a <;> cases b <;> cases c <;> cases e <;> simp
+  cases a <;> cases ua <;> cases b <;> cases ub <;> cases c <;> cases e <;> simp
 
 theorem Facts.empty : Facts Env.empty where
   stored :=
@@ -71,11 +73,11 @@ theorem Facts.empty : Facts Env.empty where
   tables := HeadEnv.empty
   res := ⟨by intro c hc; simp [Env.empty] at hc, by intro t ht; simp [Env.empty] at ht⟩
 
-/-- **The invariant after a push, from the check on what was pushed** (the general form: any push of
-constants `L` and tables `Q` that keeps the old lookups and the well-formedness; the machine's install
-link gives these for the handle form of the check). -/
-theorem Facts.of_push {E E' : Env} {L : List ConstantInfo} {Q : List ProjTable} (hF : Facts E)
-    (hwf : EnvWF E') (hpush : E' = E.pushDelta L Q)
+/-- **The invariant after a push, from the check on what was pushed** (general form that allows
+`E'.natUncert` to differ from `E.natUncert`, e.g. when an uncertified `Nat.*` op is marked). -/
+theorem Facts.of_push_ct {E E' : Env} {L : List ConstantInfo} {Q : List ProjTable} (hF : Facts E)
+    (hwf : EnvWF E')
+    (hconsts : E'.consts = L.reverse ++ E.consts) (htables : E'.tables = Q.reverse ++ E.tables)
     (hfind : ∀ n ci, E.find? n = some ci → E'.find? n = some ci)
     (hN : natTrioB E' = true) (hB : boolB E' = true) (hR : ∀ c ∈ L, recRulesB E' c = true)
     (hT : HeadEnv E')
@@ -86,7 +88,7 @@ theorem Facts.of_push {E E' : Env} {L : List ConstantInfo} {Q : List ProjTable} 
   refine ⟨⟨hwf, natTrio_of_B hN, ?_, ?_, bool_of_B hB⟩, hT, ⟨?_, ?_⟩⟩
   ·
     intro n cv mI rP isK rules hf r hr
-    rw [hpush, find?_pushDelta] at hf
+    simp only [Env.find?, hconsts, List.find?_append] at hf
     cases hl : L.reverse.find? (·.name == n) with
     | some c =>
       rw [hl] at hf
@@ -110,17 +112,28 @@ theorem Facts.of_push {E E' : Env} {L : List ConstantInfo} {Q : List ProjTable} 
     obtain ⟨_, _, _, _, hc⟩ := hT.tab tbl hmem
     rw [hc]; rfl
   · intro c hc
-    rw [hpush] at hc
-    simp only [Env.pushDelta, List.mem_append, List.mem_reverse] at hc
+    rw [hconsts] at hc
+    simp only [List.mem_append, List.mem_reverse] at hc
     rcases hc with hq | ho
     · exact hRL c hq
     · exact (hF.res.consts c ho).mono hsome
   · intro t ht b hb
-    rw [hpush] at ht
-    simp only [Env.pushDelta, List.mem_append, List.mem_reverse] at ht
+    rw [htables] at ht
+    simp only [List.mem_append, List.mem_reverse] at ht
     rcases ht with hq | ho
     · exact hRQ t hq b hb
     · exact resolves_mono hsome (hF.res.tables t ho b hb)
+
+/-- **The invariant after a push, from the check on what was pushed** (the general form: any push of
+constants `L` and tables `Q` that keeps the old lookups and the well-formedness; the machine's install
+link gives these for the handle form of the check). -/
+theorem Facts.of_push {E E' : Env} {L : List ConstantInfo} {Q : List ProjTable} (hF : Facts E)
+    (hwf : EnvWF E') (hpush : E' = E.pushDelta L Q)
+    (hfind : ∀ n ci, E.find? n = some ci → E'.find? n = some ci)
+    (hN : natTrioB E' = true) (hB : boolB E' = true) (hR : ∀ c ∈ L, recRulesB E' c = true)
+    (hT : HeadEnv E')
+    (hRL : ∀ c ∈ L, ConstResT E' c) (hRQ : ∀ t ∈ Q, ∀ b ∈ t.bodies, ResT E' b) : Facts E' :=
+  hF.of_push_ct hwf (by rw [hpush]; rfl) (by rw [hpush]; rfl) hfind hN hB hR hT hRL hRQ
 
 section Lift
 

@@ -73,7 +73,7 @@ abbrev rhoA {V : Tables2} (gh : Ghost V) (h' : BitVec 32) : Handle → Handle :=
   rhoAfter gh.rho (valW gh).toNat h'.toNat
 
 def vAfter {V : Tables2} (gh : Ghost V) (k0 : Nat) (c : CInfoH) (h' : BitVec 32) : EnvT :=
-  ⟨gh.V.consts.setIfInBounds k0 (c.mapH (rhoA gh h')), gh.V.tables⟩
+  ⟨gh.V.consts.setIfInBounds k0 (c.mapH (rhoA gh h')), gh.V.tables, gh.V.natUncert⟩
 
 def after {V : Tables2} (gh : Ghost V) (k0 : Nat) (c : CInfoH) (st' : Store) (img' : StoreImg2) (vi' : V.Img)
     (h' : BitVec 32) : Ghost V :=
@@ -355,7 +355,8 @@ theorem value_inv {V : Tables2} (hP : ∀ {st : Store} {img : StoreImg2} {vi : V
       fire_at_cur := ?_, fire_cur := ?_, tab_below := ?_, tab_cur := ?_, tab_above := ?_,
       tab_ren := ?_, packed := hpw.packed hinv.packed,
       grows := hinv.grows.trans hpw.grows, c5_eq := ?_,
-      cache := cz_carry hinv.wf hinv.imgok hgr' hok'.wf (cz_keepsW hpw).1 hinv.cache hcz' }
+      cache := cz_carry hinv.wf hinv.imgok hgr' hok'.wf (cz_keepsW hpw).1 hinv.cache hcz',
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hstep k c'' u hc'' hu (hinv.renamed_below k c'' o hc'' ho'' hlt u hu)

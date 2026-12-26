@@ -64,7 +64,7 @@ theorem findProjV_none {st : Store} (hwf : st.WF) {V : EnvV} {env : Env} (hV : E
         have hpq : ∀ (a : ProjTableH) (b : ProjTable), st.decPT a = some b →
             (a.structName == T) = (b.structName == TN) := fun a b hab =>
           (beq_decodeN hwf (ProjH.decPT_inv hab).1 hT).symm
-        have hfe' : ((⟨os ++ cs.reverse, ts.reverse⟩ : Env).find? TN).isSome = true := hfe
+        have hfe' : ((⟨os ++ cs.reverse, ts.reverse, V.base.natUncert⟩ : Env).find? TN).isSome = true := hfe
         simp only [hfe', ↓reduceIte]
         exact find?_mapM_none hpq (ProjH.mapM_reverse_some hts) ht
       · rename_i hfv

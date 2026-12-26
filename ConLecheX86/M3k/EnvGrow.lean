@@ -316,8 +316,8 @@ theorem EnvOKV.grow {st st' : Store} {V : EnvV} {P env : Env} (hb : EnvOK st V.b
           | some c =>
             obtain ⟨⟨N', hN'⟩, -⟩ := EnvOK.findH_dec hb hc
             exact absurd hN' (hnone N')
-      have hr : Env.find? ⟨os ++ envb.consts, envb.tables⟩ N = none := by
-        cases hf : Env.find? ⟨os ++ envb.consts, envb.tables⟩ N with
+      have hr : Env.find? ⟨os ++ envb.consts, envb.tables, envb.natUncert⟩ N = none := by
+        cases hf : Env.find? ⟨os ++ envb.consts, envb.tables, envb.natUncert⟩ N with
         | none => rfl
         | some ci =>
           obtain ⟨hm, hname⟩ := EnvGrow.find?_name hf

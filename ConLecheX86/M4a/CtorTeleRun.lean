@@ -44,7 +44,7 @@ private theorem consBlockInds_find (p₁ : BlockShape) (isRec : Bool) : ∀ (cvs
   | [], _, _, _, _ => rfl
   | c :: cvs, i, env, n, h => by
     simp only [List.map_cons, List.mem_cons, not_or] at h
-    show (consBlockInds p₁ isRec cvs (i + 1) ⟨_ :: env.consts, env.tables⟩).find? n = _
+    show (consBlockInds p₁ isRec cvs (i + 1) ⟨_ :: env.consts, env.tables, env.natUncert⟩).find? n = _
     rw [consBlockInds_find p₁ isRec cvs (i + 1) _ n h.2, Env.find?_cons]
     exact ite_eq_right (fun he => h.1 he.symm)
 
@@ -55,10 +55,10 @@ private theorem consBlockInds_self (p₁ : BlockShape) (isRec : Bool) : ∀ (cvs
     simp only [List.map_cons, List.nodup_cons] at hnd
     rcases List.mem_cons.mp h with rfl | h
     · refine ⟨i, ?_, by rw [Nat.sub_self]; rfl, Nat.le_refl _⟩
-      show (consBlockInds p₁ isRec cvs (i + 1) ⟨_ :: env.consts, env.tables⟩).find? _ = _
+      show (consBlockInds p₁ isRec cvs (i + 1) ⟨_ :: env.consts, env.tables, env.natUncert⟩).find? _ = _
       rw [consBlockInds_find p₁ isRec cvs (i + 1) _ _ hnd.1]
       exact Env.find?_cons_self (.indInfo cv (blockCapsAt p₁ i isRec)) env
-    · obtain ⟨j, h1, h2, h3⟩ := consBlockInds_self p₁ isRec cvs (i + 1) ⟨.indInfo c (blockCapsAt p₁ i isRec) :: env.consts, env.tables⟩ hnd.2 cv h
+    · obtain ⟨j, h1, h2, h3⟩ := consBlockInds_self p₁ isRec cvs (i + 1) ⟨.indInfo c (blockCapsAt p₁ i isRec) :: env.consts, env.tables, env.natUncert⟩ hnd.2 cv h
       refine ⟨j, h1, ?_, by lia⟩
       rw [show j - i = (j - (i + 1)) + 1 by lia]
       exact h2

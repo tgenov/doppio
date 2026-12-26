@@ -605,7 +605,8 @@ theorem r_loop {k : Nat} (hk : XInfixAt ConLecheX86.Prove.F11.Blk.IPfx.code k) (
           decCI_isSome hrep0.1.wf2 (hE0.decs _ _ hfc) (hE0.types _ _ hfc) (hE0.names _ _ hfc)
             (hE0.lives _ _ hfc) (hrhs c hc))
         (tabs_decPT hrep0.1.wf2 hDL htab fun c hc => hE0.decs _ _ (findV_pushAll_mem hfresh.1 hc))
-        hres1 hres2 hres3
+        hres1 hres2 hres3 (fun i h1 h2 =>
+          ConLecheX86.F2.Prove.Env.Block.foldM_lr_getLsbD_hi _ _ _ _ _ (by lia) (by lia))
       have hlen := nwFold_length g.ws g.x1.img.us (yOf W K I hI hN a Bg g).offs
       have hG : F2.Prove.F7.Geom g.x1.img (yOf W K I hI hN a Bg g).img' :=
         ⟨hlen, Nat.le_refl _, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩

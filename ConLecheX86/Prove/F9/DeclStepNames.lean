@@ -706,11 +706,21 @@ theorem defnM_names {cv : CValH} {v : Handle} {hint : ReducibilityHint} {σ σ' 
               split at h4
               · exact liftC_env h4
               · cases h4; rfl
-            have e3 : σ3.env = σ2.env := by
+            have e3 : σ3.env.consts = σ2.env.consts := by
               split at h3
-              · exact liftC_env h3
+              · unfold natOpStep at h3
+                rcases h3' : liftC C (K.natOpArmH _ _ _) σ2 with e | ⟨b, σ'⟩
+                · rw [h3'] at h3; cases h3
+                · rw [h3'] at h3
+                  have he := liftC_env h3'
+                  cases b
+                  · dsimp only at h3
+                    cases hd : (C.store σ'.core).decodeN cv.name with
+                    | none => rw [hd] at h3; cases h3
+                    | some N => rw [hd] at h3; cases h3; simp [EnvT.markNatUncert, he]
+                  · cases h3; exact congrArg EnvT.consts he
               · cases h3; rfl
-            refine NamesIn.trans (NamesIn.of_env_eq ?_) (installH_names h (by simp [CInfoH.cv]))
+            refine NamesIn.trans (NamesIn.of_consts_eq ?_) (installH_names h (by simp [CInfoH.cv]))
             rw [e6, e5, e4, e3, valueM_env h2, checkConstantValM_env h1]
 
 theorem thmM_names {cv : CValH} {v : Handle} {σ σ' : DS C} (h : thmM C K cv v σ = .ok ((), σ')) :

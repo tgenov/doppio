@@ -194,7 +194,7 @@ theorem r_folda {k : Nat} (hk : XInfixAt code k) {n : Nat} (hRn : ConLecheX86.F2
           have hnil : ls = [] := ConLecheX86.F2.Prove.F7.ReduceNat.ls_nil_of_zero hok hus hrU hz0
           clear hz0
           subst hnil
-          have hF := hRn x.fe g.xi g.σ hrep
+          have hF := (hRn x.fe g.xi g.σ hrep).1
           have hrC : (BitVec.setWidth 64 (g.xi.img.us.getD (r2.toNat + 2) 0#32)).toNat = c := by
             rw [hr2]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hcn32
           generalize BitVec.setWidth 64 (g.xi.img.us.getD (r2.toNat + 2) 0#32) = rC at hrC ⊢
@@ -318,7 +318,7 @@ theorem r_folda {k : Nat} (hk : XInfixAt code k) {n : Nat} (hRn : ConLecheX86.F2
         have hnil : ls = [] := ConLecheX86.F2.Prove.F7.ReduceNat.ls_nil_of_zero hok hus hrU hz0
         clear hz0
         subst hnil
-        have hF := hRn x.fe g.xi g.σ hrep
+        have hF := (hRn x.fe g.xi g.σ hrep).1
         have hrC : (BitVec.setWidth 64 (g.xi.img.us.getD (r1.toNat + 2) 0#32)).toNat = c := by
           rw [hr1]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hcn32
         generalize BitVec.setWidth 64 (g.xi.img.us.getD (r1.toNat + 2) 0#32) = rC at hrC ⊢
@@ -529,7 +529,7 @@ theorem r_foldb {k : Nat} (hk : XInfixAt code k) {n : Nat} (hRn : ConLecheX86.F2
           have hnil : ls = [] := ConLecheX86.F2.Prove.F7.ReduceNat.ls_nil_of_zero hok hus hrU hz0
           clear hz0
           subst hnil
-          have hF := hRn x.fe g.xi g.σ hrep
+          have hF := (hRn x.fe g.xi g.σ hrep).1
           have hrC : (BitVec.setWidth 64 (g.xi.img.us.getD (r2.toNat + 2) 0#32)).toNat = c := by
             rw [hr2]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hcn32
           generalize BitVec.setWidth 64 (g.xi.img.us.getD (r2.toNat + 2) 0#32) = rC at hrC ⊢
@@ -653,7 +653,7 @@ theorem r_foldb {k : Nat} (hk : XInfixAt code k) {n : Nat} (hRn : ConLecheX86.F2
         have hnil : ls = [] := ConLecheX86.F2.Prove.F7.ReduceNat.ls_nil_of_zero hok hus hrU hz0
         clear hz0
         subst hnil
-        have hF := hRn x.fe g.xi g.σ hrep
+        have hF := (hRn x.fe g.xi g.σ hrep).1
         have hrC : (BitVec.setWidth 64 (g.xi.img.us.getD (r1.toNat + 2) 0#32)).toNat = c := by
           rw [hr1]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hcn32
         generalize BitVec.setWidth 64 (g.xi.img.us.getD (r1.toNat + 2) 0#32) = rC at hrC ⊢

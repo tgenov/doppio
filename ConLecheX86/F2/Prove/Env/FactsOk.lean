@@ -9,6 +9,7 @@ import ConLecheX86.Prove.Env.FactsOk
 import ConLecheX86.F2.Store.Acc2
 import ConLecheX86.F2.Store.GenView2
 import ConLecheX86.F2.Store.GivenWords
+import ConLecheX86.F2.Prove.View.NatUncertLemmas
 
 open Kraken.X64
 
@@ -39,9 +40,16 @@ env_facts_ok:
   setne %dl
   cmpb %dl, %al
   jne env_facts_ok__fail
+  testl $32, 708(%r14)
+  jne env_facts_ok__ble
   movl 8320(%r14), %ecx
   cmpl $0, 16(%r15,%rcx,4)
-  jne env_facts_ok__bool
+  jne env_facts_ok__bool⸩
+
+def b0_ble : Program := ⸨prog|
+env_facts_ok__ble:
+  testl $64, 708(%r14)
+  jne env_facts_ok__slice
   movl 8324(%r14), %ecx
   cmpl $0, 16(%r15,%rcx,4)
   je env_facts_ok__slice⸩
@@ -119,7 +127,7 @@ env_facts_ok__ind:
   je env_facts_ok__fail
   jmp env_facts_ok__next⸩
 
-def code : Program := b0 ++ b1 ++ b2 ++ b3 ++ b4 ++ b5 ++ b6 ++ b7 ++ b8 ++ b9
+def code : Program := b0 ++ b0_ble ++ b1 ++ b2 ++ b3 ++ b4 ++ b5 ++ b6 ++ b7 ++ b8 ++ b9
 
 /-! ## The contract -/
 
@@ -133,6 +141,7 @@ structure Args where
   img : StoreImg2
   e : EnvImg
   hs : List (BitVec 32)
+  lr : BitVec 64
 
 /-- **What the call is handed** (besides the registers): the store's and ENV's images stand for `st` and `E`
 (an empty overlay); `E` extends `E0` (its first `|E0.consts|` CRECs carry `E0`'s tables); the table decodes (so
@@ -147,16 +156,18 @@ structure Static (x : Args) : Prop where
   wk : WkOK x.st x.wk
   slots : WkSlots x.hs x.wk
   hlen : 45 ≤ x.hs.length
+  nu : ConLecheX86.Prove.View.NatUncertOK x.E x.lr
 
-/-- The memory of a call: the store's cells, ENV's cells and the H area, all read only. -/
+/-- The memory of a call: the store's cells, ENV's cells, the H area, and `S_LIT_RES` (`704(%r14)`), all read only. -/
 def Mem (x : Args) : SepProp :=
-  StoreCells2 x.B x.S x.img ∗ EnvCells x.S x.e ∗ X86WP.Heap.pointsToWords32 (x.S + 8192#64) x.hs
+  StoreCells2 x.B x.S x.img ∗ EnvCells x.S x.e ∗ X86WP.Heap.pointsToWords32 (x.S + 8192#64) x.hs ∗
+    ((x.S + 704#64) ↦₆₄ x.lr)
 
-/-- The cells the text reads: the arena, `S_ENV_BASE`, `S_ENV_TOP`, ENV, the H area. -/
+/-- The cells the text reads: the arena, `S_ENV_BASE`, `S_ENV_TOP`, ENV, the H area, `S_LIT_RES`. -/
 def Core (x : Args) : SepProp :=
   (X86WP.Heap.pointsToWords32 x.B x.img.us) ∗ ((x.S + 1248#64) ↦₆₄ x.e.eb) ∗
     ((x.S + 1256#64) ↦₆₄ (x.e.eb + BitVec.ofNat 64 (8 * x.e.et))) ∗ (x.e.eb ↦₆₄* x.e.ews) ∗
-    X86WP.Heap.pointsToWords32 (x.S + 8192#64) x.hs
+    X86WP.Heap.pointsToWords32 (x.S + 8192#64) x.hs ∗ ((x.S + 704#64) ↦₆₄ x.lr)
 
 /-- The cells it does not read (framed through every region as one atom). -/
 def Rest (x : Args) : SepProp :=
@@ -184,7 +195,8 @@ def factsOkC : Contract Args where
     t.regs.rdi.toBitVec = x.e.eb + BitVec.ofNat 64 (8 * startOf x.e x.E0.consts.size) ∧ Static x
   post x _ _ := Mem x
   res x _ s := s.regs.rax.toBitVec.toNat = (factsOkH x.st x.E0 x.E x.wk).toNat
-  acc x _ := StoreAcc2 x.B x.S x.img ∧ EnvAcc x.e ∧ RdOK (x.S + 8192#64) (4 * x.hs.length)
+  acc x _ := StoreAcc2 x.B x.S x.img ∧ EnvAcc x.e ∧ RdOK (x.S + 8192#64) (4 * x.hs.length) ∧
+    RdOK (x.S + 708#64) 4
 
 /-! ## The text's tests, read -/
 
@@ -246,7 +258,9 @@ theorem raw_bne {x : Args} {i j : Nat}
 /-- **D2's check at the entry, in the text's order** (`factsOkH_eq` with the H slots and the name words). -/
 theorem facts_entry {x : Args} (hst : Static x) :
     factsOkH x.st x.E0 x.E x.wk = ((dk x 3 == dk x 4) && (dk x 3 == dk x 5) &&
-      (!(dk x 32 || dk x 33) || (dk x 43 && dk x 44)) && restOk x.st x.E x.wk x.e x.E0.consts.size) := by
+      (!((dk x 32 && !x.E.natUncert.contains ConLeche.natBeqName) ||
+         (dk x 33 && !x.E.natUncert.contains ConLeche.natBleName)) || (dk x 43 && dk x 44)) &&
+      restOk x.st x.E x.wk x.e x.E0.consts.size) := by
   have hd : ∀ k : WkN, x.E.declared x.st (x.wk.get k) = dk x k.idx := by
     intro k
     rw [declared_eq hst.rep (wk_isN hst.wk k), dk, ← hst.slots k]; rfl
@@ -339,7 +353,7 @@ theorem walk_last {x : Args} (hst : Static x) {i : Nat} (hi : i < x.E.consts.siz
 /-- `Core` with the registers that hold its bases (`r15`, `r14`, `r9`). -/
 def CoreAt (x : Args) (b s p : BitVec 64) : SepProp :=
   (X86WP.Heap.pointsToWords32 b x.img.us) ∗ ((s + 1248#64) ↦₆₄ p) ∗ ((s + 1256#64) ↦₆₄ (p + BitVec.ofNat 64 (8 * x.e.et))) ∗
-    (p ↦₆₄* x.e.ews) ∗ X86WP.Heap.pointsToWords32 (s + 8192#64) x.hs
+    (p ↦₆₄* x.e.ews) ∗ X86WP.Heap.pointsToWords32 (s + 8192#64) x.hs ∗ ((s + 704#64) ↦₆₄ x.lr)
 
 theorem cut_mem {x : Args} {R : SepProp} {ra : Int64} {m : DataMem} {r b s p : BitVec 64}
     (hb : b = x.B) (hs : s = x.S) (hp : p = x.e.eb)
@@ -374,13 +388,23 @@ def rulesAt (x : Args) (i : Nat) : Nat := fld (x.e.ews.getD (startOf x.e i + 4) 
 abbrev Rdi0 (x : Args) (s : MachineData) : Prop :=
   s.regs.rdi.toBitVec = x.e.eb + BitVec.ofNat 64 (8 * startOf x.e x.E0.consts.size)
 
-def cuts (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) : Cuts Cut where
+inductive CutF2
+  | entry
+  | ble
+  | bool
+  | slice
+  | walk (i : Nat)
+  | rule (i j : Nat)
+
+def cuts (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) : Cuts CutF2 where
   lab
-    | .entry => "env_facts_ok" | .bool => "env_facts_ok__bool" | .slice => "env_facts_ok__slice"
-    | .walk _ => "env_facts_ok__walk" | .rule _ _ => "env_facts_ok__rule"
+    | .entry => "env_facts_ok" | .ble => "env_facts_ok__ble" | .bool => "env_facts_ok__bool"
+    | .slice => "env_facts_ok__slice" | .walk _ => "env_facts_ok__walk" | .rule _ _ => "env_facts_ok__rule"
   pre
     | .entry => fun s => s.regs.rsp = t.regs.rsp ∧ Kraken.X64.SysV.SavedRegs t s ∧ s.df = false ∧ Kept t s ∧
         factsOkC.args x s ∧ factsOkC.acc x s ∧ RdOK s.regs.rsp.toBitVec 8
+    | .ble => fun s => Base x t s ∧ Rdi0 x s ∧
+        dk x 3 = dk x 4 ∧ dk x 3 = dk x 5 ∧ (dk x 32 && !x.E.natUncert.contains ConLeche.natBeqName) = false
     | .bool => fun s => Base x t s ∧ Rdi0 x s ∧
         factsOkH x.st x.E0 x.E x.wk = (dk x 43 && dk x 44 && restOk x.st x.E x.wk x.e x.E0.consts.size)
     | .slice => fun s => Base x t s ∧ Rdi0 x s ∧
@@ -398,7 +422,8 @@ def cuts (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) : Cuts Cut wher
     | _ => fun s => SepProp.Satisfies ((s.regs.rsp.toBitVec ↦₆₄ ra.toBitVec) ∗
         memRegion (s.regs.rsp.toBitVec - BitVec.ofNat 64 0) 0 ∗ ((Core x ∗ Rest x) ∗ R))
   meas
-    | .entry => fun _ => (x.E.consts.size + 1) * 2 ^ 33 + 3
+    | .entry => fun _ => (x.E.consts.size + 1) * 2 ^ 33 + 4
+    | .ble => fun _ => (x.E.consts.size + 1) * 2 ^ 33 + 3
     | .bool => fun _ => (x.E.consts.size + 1) * 2 ^ 33 + 2
     | .slice => fun _ => (x.E.consts.size + 1) * 2 ^ 33 + 1
     | .walk i => fun _ => (x.E.consts.size - i) * 2 ^ 33 + 2 ^ 32
@@ -433,7 +458,7 @@ theorem hs_acc {S : BitVec 64} {n : Nat} (c i : Nat) (h : RdOK (S + 8192#64) (4 
 
 /-- The block of an IND record stands behind the nine others. -/
 theorem at_b9 {k : Nat} (hk : XInfixAt code k) :
-    XInfixAt b9 (k + (b0 ++ b1 ++ b2 ++ b3 ++ b4 ++ b5 ++ b6 ++ b7 ++ b8).length) := by
+    XInfixAt b9 (k + (b0 ++ b0_ble ++ b1 ++ b2 ++ b3 ++ b4 ++ b5 ++ b6 ++ b7 ++ b8).length) := by
   unfold code at hk
   exact X86WP.Loop.infix_right_at hk rfl
 
@@ -463,9 +488,10 @@ set_option maxHeartbeats 4000000 in
 theorem r_entry {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) :
     (cuts x R ra t).Region (factsOkC.Outcome 0 x R ra t) .entry := by
   xenter hk
-  obtain ⟨hsp, hsaved, hdf, hkept, ⟨h14, h15, hdi, hst⟩, ⟨hsA, heA, hhA⟩, hrS⟩ := hpre
+  obtain ⟨hsp, hsaved, hdf, hkept, ⟨h14, h15, hdi, hst⟩, ⟨hsA, heA, hhA, hlA⟩, hrS⟩ := hpre
   have hrB : RdOK s.regs.r15.toBitVec (4 * x.img.us.length) := h15 ▸ hsA.2.1
   have hrH : RdOK (s.regs.r14.toBitVec + 8192#64) (4 * x.hs.length) := h14 ▸ hhA
+  have hrL : RdOK (s.regs.r14.toBitVec + 708#64) 4 := h14 ▸ hlA
   simp only [Core]
   rw [← h14, ← h15]
   have hn3 : (BitVec.setWidth 64 (x.hs.getD 3 0#32)).toNat + 4 < x.img.us.length := hn_of hst .natName
@@ -498,45 +524,49 @@ theorem r_entry {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : 
   refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Store.Given.rd_unit 16 4 (by xent) rfl hn5) (fun g5 => ?_)
   xstep 4
   rotate_left
-  refine wpS_mov (OpRdM.of_rm (RdM.mem AddrEq.base_disp
-    (hs_rd (hs := x.hs) (S := s.regs.r14.toBitVec) 8320 32 (by xent) (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide))
-    (hs_acc 8320 32 hrH (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide)))) WrM.reg32 ?_
-  xnorm
-  have c32 := us_acc hrB hn32
-  refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Store.Given.rd_unit 16 4 (by xent) rfl hn32) (fun g32 => ?_)
+  rename_i h1 h2
+  refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Prove.View.NatUncert.lit_rd708 (by xent)) (fun gL1 => ?_)
   xstep 2
-  rotate_left
-  refine wpS_mov (OpRdM.of_rm (RdM.mem AddrEq.base_disp
-    (hs_rd (hs := x.hs) (S := s.regs.r14.toBitVec) 8324 33 (by xent) (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide))
-    (hs_acc 8324 33 hrH (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide)))) WrM.reg32 ?_
-  xnorm
-  have c33 := us_acc hrB hn33
-  refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Store.Given.rd_unit 16 4 (by xent) rfl hn33) (fun g33 => ?_)
-  xstep 2
-  rotate_right
+  ·
+    -- testl $32, 708(%r14) != 0 -> Nat.beq is uncertified -> jumped to env_facts_ok__ble
+    rename_i _ huBeq
+    have hbeqF : (dk x 32 && !x.E.natUncert.contains ConLeche.natBeqName) = false := by
+      have ht := ConLecheX86.F2.Prove.View.NatUncert.test32_iff hst.nu
+      rw [huBeq] at ht
+      rw [← ht, Bool.and_false]
+    xcut .ble
+    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi, raw_eq h1, raw_eq h2, hbeqF⟩
+    · exact cut_mem h15 h14 rfl hm
+    · lia
+  ·
+    -- testl $32, 708(%r14) == 0 -> Nat.beq is certified -> check dk x 32
+    rename_i _ huBeq
+    have hbeqC : (!x.E.natUncert.contains ConLeche.natBeqName) = true := by
+      have ht := ConLecheX86.F2.Prove.View.NatUncert.test32_iff hst.nu
+      rw [← ht, huBeq]; rfl
+    refine wpS_mov (OpRdM.of_rm (RdM.mem AddrEq.base_disp
+      (hs_rd (hs := x.hs) (S := s.regs.r14.toBitVec) 8320 32 (by xent) (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide))
+      (hs_acc 8320 32 hrH (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide)))) WrM.reg32 ?_
+    xnorm
+    have c32 := us_acc hrB hn32
+    refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Store.Given.rd_unit 16 4 (by xent) rfl hn32) (fun g32 => ?_)
+    xstep 2
+    · rename_i h3
+      xcut .bool
+      · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi,
+          (facts_entry hst).trans (entry_bool (raw_eq h1) (raw_eq h2) (Or.inl (by rw [raw_nz h3, hbeqC]; rfl)))⟩
+      · exact cut_mem h15 h14 rfl hm
+      · lia
+    · rename_i h3
+      have hbeqF : (dk x 32 && !x.E.natUncert.contains ConLeche.natBeqName) = false := by
+        rw [raw_z h3, Bool.false_and]
+      xrun hk
+      xcut .ble
+      · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi, raw_eq h1, raw_eq h2, hbeqF⟩
+      · exact cut_mem h15 h14 rfl hm
+      · lia
   all_goals have hrS1 := hrS
   all_goals xrun hk
-  ·
-    rename_i h1 h2 h3
-    xcut .bool
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, hdi,
-        (facts_entry hst).trans (entry_bool (raw_eq h1) (raw_eq h2) (Or.inl (raw_nz h3)))⟩
-    · exact cut_mem h15 h14 rfl hm
-    · lia
-  ·
-    rename_i h1 h2 h3 h4
-    xcut .slice
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, hdi,
-        (facts_entry hst).trans (entry_slice (raw_eq h1) (raw_eq h2) (raw_z h3) (raw_z h4))⟩
-    · exact cut_mem h15 h14 rfl hm
-    · lia
-  ·
-    rename_i h1 h2 h3 h4
-    xcut .bool
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, hdi,
-        (facts_entry hst).trans (entry_bool (raw_eq h1) (raw_eq h2) (Or.inr (raw_nz h4)))⟩
-    · exact cut_mem h15 h14 rfl hm
-    · lia
   ·
     rename_i h1 _
     xend
@@ -558,10 +588,60 @@ theorem r_entry {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : 
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in
+theorem r_ble {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) :
+    (cuts x R ra t).Region (factsOkC.Outcome 0 x R ra t) .ble := by
+  xenter hk
+  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi, h34, h35, hbeqF⟩ := hpre
+  have hrB : RdOK s.regs.r15.toBitVec (4 * x.img.us.length) := h15 ▸ hsA.2.1
+  have hrH : RdOK (s.regs.r14.toBitVec + 8192#64) (4 * x.hs.length) := h14 ▸ hhA
+  have hrL : RdOK (s.regs.r14.toBitVec + 708#64) 4 := h14 ▸ hlA
+  simp only [Core]
+  rw [← h14, ← h15]
+  have hlen := hst.hlen
+  have hn33 : (BitVec.setWidth 64 (x.hs.getD 33 0#32)).toNat + 4 < x.img.us.length := hn_of hst .natBleName
+  xstep 1
+  refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Prove.View.NatUncert.lit_rd708 (by xent)) (fun gL => ?_)
+  xstep 2
+  · rename_i _ huBle
+    have hbleF : (dk x 33 && !x.E.natUncert.contains ConLeche.natBleName) = false := by
+      have ht := ConLecheX86.F2.Prove.View.NatUncert.test64_iff hst.nu
+      rw [huBle] at ht
+      rw [← ht, Bool.and_false]
+    xcut .slice
+    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi,
+        (facts_entry hst).trans (entry_slice h34 h35 hbeqF hbleF)⟩
+    · exact cut_mem h15 h14 rfl hm
+    · lia
+  · rename_i _ huBle
+    have hbleC : (!x.E.natUncert.contains ConLeche.natBleName) = true := by
+      have ht := ConLecheX86.F2.Prove.View.NatUncert.test64_iff hst.nu
+      rw [← ht, huBle]; rfl
+    refine wpS_mov (OpRdM.of_rm (RdM.mem AddrEq.base_disp
+      (hs_rd (hs := x.hs) (S := s.regs.r14.toBitVec) 8324 33 (by xent) (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide))
+      (hs_acc 8324 33 hrH (Nat.lt_of_lt_of_le (by decide) hlen) rfl (by decide)))) WrM.reg32 ?_
+    xnorm
+    have c33 := us_acc hrB hn33
+    refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Store.Given.rd_unit 16 4 (by xent) rfl hn33) (fun g33 => ?_)
+    xstep 2
+    · rename_i h4
+      xcut .slice
+      · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi,
+          (facts_entry hst).trans (entry_slice h34 h35 hbeqF (by rw [raw_z h4, Bool.false_and]))⟩
+      · exact cut_mem h15 h14 rfl hm
+      · lia
+    · rename_i h4
+      xrun hk
+      xcut .bool
+      · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi,
+          (facts_entry hst).trans (entry_bool h34 h35 (Or.inr (by rw [raw_nz h4, hbleC]; rfl)))⟩
+      · exact cut_mem h15 h14 rfl hm
+      · lia
+
+set_option maxHeartbeats 4000000 in
 theorem r_bool {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) :
     (cuts x R ra t).Region (factsOkC.Outcome 0 x R ra t) .bool := by
   xenter hk
-  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, hdi, heq⟩ := hpre
+  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi, heq⟩ := hpre
   have hrB : RdOK s.regs.r15.toBitVec (4 * x.img.us.length) := h15 ▸ hsA.2.1
   have hrH : RdOK (s.regs.r14.toBitVec + 8192#64) (4 * x.hs.length) := h14 ▸ hhA
   simp only [Core]
@@ -591,7 +671,7 @@ theorem r_bool {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
   ·
     rename_i h1 h2
     xcut .slice
-    · refine ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, hdi, ?_⟩
+    · refine ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi, ?_⟩
       rw [heq, raw_nz h1, raw_nz h2]
       all_goals rfl
     · exact cut_mem h15 h14 rfl hm
@@ -620,7 +700,7 @@ set_option maxHeartbeats 4000000 in
 theorem r_slice {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) :
     (cuts x R ra t).Region (factsOkC.Outcome 0 x R ra t) .slice := by
   xenter hk
-  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, hdi, heq⟩ := hpre
+  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, hdi, heq⟩ := hpre
   have hrS0 : RdOK s.regs.r14.toBitVec 4096 := h14 ▸ RdOK.of_wr hsA.1
   simp only [Core]
   rw [← h14, ← h15]
@@ -646,7 +726,7 @@ theorem r_slice {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : 
       have := startOf_lt hst.rep hlt
       rw [hdi]; exact addr_toNat hg.2 (by lia)
     xcut .walk x.E0.consts.size
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩,
+    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩,
         ⟨Nat.le_refl _, hlt, hdiN, rfl, rfl⟩, heq⟩
     · exact cut_mem h15 h14 rfl hm
     · lia
@@ -671,7 +751,7 @@ set_option maxHeartbeats 4000000 in
 theorem r_walk {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : Int64) (t : MachineData) (i : Nat) :
     (cuts x R ra t).Region (factsOkC.Outcome 0 x R ra t) (.walk i) := by
   xenter hk
-  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩, heq⟩ := hpre
+  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩, heq⟩ := hpre
   have hrB : RdOK s.regs.r15.toBitVec (4 * x.img.us.length) := h15 ▸ hsA.2.1
   have hrE : RdOK s.regs.r9.toBitVec (8 * x.e.ews.length) := RdOK.of_wr (hr9 ▸ heA.1)
   simp only [Core]
@@ -738,7 +818,7 @@ theorem r_walk {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
       rw [idx_add_sub (c := 36) hdi9 (by lia)]; lia
     have hv : _ = rulesAt x i := hi32_at x.e.ews h36
     xcut .rule i 0
-    · refine ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩,
+    · refine ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩,
         v, mI, rP, isK, rules, by rw [Array.getElem?_eq_getElem hi, hceq], hpos, hk6', ?_, ?_, ?_, ?_⟩
       · rw [lo32_64, ix32]
         lia
@@ -767,7 +847,7 @@ theorem r_walk {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
     have hi1 := walk_next hst hne2
     have hnxN := (congrArg BitVec.toNat hnx).trans (pos_toNat hst hi1)
     xcut .walk (i + 1)
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
+    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
         hpart⟩
     · exact cut_mem h15 h14 hr9 hm
     · lia
@@ -863,7 +943,7 @@ theorem r_walk {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
       have hi1 := walk_next hst hne2
       have hnxN := (congrArg BitVec.toNat hnx).trans (pos_toNat hst hi1)
       xcut .walk (i + 1)
-      · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
+      · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
           hpart⟩
       · exact cut_mem h15 h14 hr9 hm
       · lia
@@ -898,7 +978,7 @@ theorem r_walk {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
     have hi1 := walk_next hst hne2
     have hnxN := (congrArg BitVec.toNat hnx).trans (pos_toNat hst hi1)
     xcut .walk (i + 1)
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
+    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
         hpart⟩
     · exact cut_mem h15 h14 hr9 hm
     · lia
@@ -934,7 +1014,7 @@ theorem r_walk {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
     have hi1 := walk_next hst hne2
     have hnxN := (congrArg BitVec.toNat hnx).trans (pos_toNat hst hi1)
     xcut .walk (i + 1)
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
+    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
         hpart⟩
     · exact cut_mem h15 h14 hr9 hm
     · lia
@@ -964,7 +1044,7 @@ theorem r_rule {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
     (i j : Nat) :
     (cuts x R ra t).Region (factsOkC.Outcome 0 x R ra t) (.rule i j) := by
   xenter hk
-  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩,
+  obtain ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩,
     ⟨v, mI, rP, isK, rules, hci, hj, hk6, hcx, hdx, hax, heq⟩⟩ := hpre
   have hrB : RdOK s.regs.r15.toBitVec (4 * x.img.us.length) := h15 ▸ hsA.2.1
   have hrE : RdOK s.regs.r9.toBitVec (8 * x.e.ews.length) := RdOK.of_wr (hr9 ▸ heA.1)
@@ -1030,7 +1110,7 @@ theorem r_rule {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
     rw [BitVec.toNat_ofNat] at hc1'
     have hj1 : j + 1 < rules'.length := by lia
     xcut .rule i (j + 1)
-    · refine ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩,
+    · refine ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨hi0, hi, hdi, hr8, hr9⟩,
         v, mI, rP, isK, rules', hci, hj1, hk6, ?_, hdxN hj1, hax, ?_⟩
       · rw [sub_one_toNat (by lia)]; lia
       · simp only [heq, rulesOk_step _ _ _ hj, hisC, Bool.true_and]
@@ -1090,7 +1170,7 @@ theorem r_rule {k : Nat} (hk : XInfixAt code k) (x : Args) (R : SepProp) (ra : I
       have := startOf_lt hst.rep hi1
       rw [hnx']; exact addr_toNat hg.2 (by lia)
     xcut .walk (i + 1)
-    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
+    · exact ⟨⟨hsp, hsaved, hdf, hkept, h14, h15, hst, ⟨hsA, heA, hhA, hlA⟩, hrS⟩, ⟨by lia, hi1, hnxN, hr8, hr9⟩,
         hpart⟩
     · exact cut_mem h15 h14 hr9 hm
     · lia
@@ -1133,8 +1213,8 @@ theorem env_facts_ok_meets_code {k : Nat} (hk : XInfixAt code k) :
   obtain ⟨_, hdf, _⟩ := hcall
   simp only [factsOkC, mem_eq] at hmem
   exact (cuts x R ra t).runs_label
-    (fun | .entry => r_entry hk x R ra t | .bool => r_bool hk x R ra t | .slice => r_slice hk x R ra t
-         | .walk i => r_walk hk x R ra t i | .rule i j => r_rule hk x R ra t i j)
+    (fun | .entry => r_entry hk x R ra t | .ble => r_ble hk x R ra t | .bool => r_bool hk x R ra t
+         | .slice => r_slice hk x R ra t | .walk i => r_walk hk x R ra t i | .rule i j => r_rule hk x R ra t i j)
     .entry rfl ⟨rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, hdf, ⟨rfl, rfl, rfl, rfl⟩, hargs, hacc, hstk.ret (by decide)⟩
     hmem
 

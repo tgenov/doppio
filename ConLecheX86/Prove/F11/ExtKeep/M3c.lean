@@ -339,23 +339,25 @@ theorem kExtKeep_reduceNatH {K : KnotH} (hK : KnotKeepsX K) (fe : EnvV) (depth :
         split
         · exact kExtKeep_pure _
         · split
-          · refine kExtKeep_bind (hK.whnf depth _) (fun w1 => ?_)
-            refine kExtKeep_bind (kExtKeep_rawNatLitH fe w1) (fun o1 => ?_)
-            split
-            · refine kExtKeep_bind (hK.whnf depth _) (fun w2 => ?_)
-              refine kExtKeep_bind (kExtKeep_rawNatLitH fe w2) (fun o2 => ?_)
-              split
-              · refine kExtKeep_bind (kExtKeep_of_stateSame kStateSame_maxNatSizeH) (fun m => ?_)
-                split
-                · exact kExtKeep_failE _
-                · split
-                  · split
-                    · exact kExtKeep_failE _
-                    · exact kExtKeep_bind (kExtKeep_mkNatLitH _) (fun _ => kExtKeep_pure _)
-                  · refine kExtKeep_bind kExtKeep_lsNil (fun u => ?_)
-                    exact kExtKeep_bind (kExtKeep_mkConstWk fe _ u) (fun _ => kExtKeep_pure _)
-              · exact kExtKeep_pure _
+          · split
             · exact kExtKeep_pure _
+            · refine kExtKeep_bind (hK.whnf depth _) (fun w1 => ?_)
+              refine kExtKeep_bind (kExtKeep_rawNatLitH fe w1) (fun o1 => ?_)
+              split
+              · refine kExtKeep_bind (hK.whnf depth _) (fun w2 => ?_)
+                refine kExtKeep_bind (kExtKeep_rawNatLitH fe w2) (fun o2 => ?_)
+                split
+                · refine kExtKeep_bind (kExtKeep_of_stateSame kStateSame_maxNatSizeH) (fun m => ?_)
+                  split
+                  · exact kExtKeep_failE _
+                  · split
+                    · split
+                      · exact kExtKeep_failE _
+                      · exact kExtKeep_bind (kExtKeep_mkNatLitH _) (fun _ => kExtKeep_pure _)
+                    · refine kExtKeep_bind kExtKeep_lsNil (fun u => ?_)
+                      exact kExtKeep_bind (kExtKeep_mkConstWk fe _ u) (fun _ => kExtKeep_pure _)
+                · exact kExtKeep_pure _
+              · exact kExtKeep_pure _
           · exact kExtKeep_reduceByteH hK fe depth e
       · exact kExtKeep_pure _
     · exact kExtKeep_pure _

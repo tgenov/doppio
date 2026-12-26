@@ -78,7 +78,8 @@ structure StoredFactsT (env : Env) : Prop where
       (env.find? natSuccName).isSome = true
   recCtors : RecCtorsStored env
   tableCtors : ∀ T tbl, env.findTable? T = some tbl → (env.find? tbl.ctor).isSome = true
-  boolCtors : (env.find? natBeqName).isSome = true ∨ (env.find? natBleName).isSome = true →
+  boolCtors : ((env.find? natBeqName).isSome = true ∧ env.isNatUncert natBeqName = false) ∨
+      ((env.find? natBleName).isSome = true ∧ env.isNatUncert natBleName = false) →
     (env.find? boolTrueName).isSome = true ∧ (env.find? boolFalseName).isSome = true
 
 /-- **`env₂` extends `env₁`**: every stored constant stays and a stored structure's table stays; anything may be
@@ -87,6 +88,7 @@ structure EnvExtT (env₁ env₂ : Env) : Prop where
   find : ∀ n ci, env₁.find? n = some ci → env₂.find? n = some ci
   table : ∀ T, (env₁.find? T).isSome = true → env₂.findTable? T = env₁.findTable? T
   facts : StoredFactsT env₁
+  natUncert : ∀ c, (env₁.find? c).isSome = true → env₂.isNatUncert c = env₁.isNatUncert c
 
 /-- `KR` for `ResT`: the relation at every slot of two records, on resolved terms. -/
 structure KRT (env₁ : Env) (r₂ r₁ : CoreFns) : Prop where
@@ -126,7 +128,7 @@ meta def base : List (Lean.Name × Lean.Name) :=
     (`ConLeche.Expr.constsResolve ++ Lean.Name.mkSimple s!"eq_{i + 1}", ``resolves ++ Lean.Name.mkSimple s!"eq_{i + 1}")) ++
   s `ConLeche.EnvWF ``EnvWFT [`mk, `consts, `shapes, `tables, `inds, `ctors, `rules, `casesOn, `rec] ++
   s `ConLeche.Verify.StoredFacts ``StoredFactsT [`mk, `wf, `natTrio, `recCtors, `tableCtors, `boolCtors, `casesOn, `rec] ++
-  s `ConLeche.Verify.EnvExt ``EnvExtT [`find, `table, `facts] ++
+  s `ConLeche.Verify.EnvExt ``EnvExtT [`find, `table, `facts, `natUncert] ++
   s `ConLeche.Verify.KR ``KRT [`mk, `whnfCore, `whnf, `infer, `inferIO, `defeq, `defeqE, `casesOn, `rec]
 
 meta structure S where

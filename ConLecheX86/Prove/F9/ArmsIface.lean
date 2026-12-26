@@ -319,9 +319,9 @@ def natOpC : Contract (AArgs A RecK) :=
     { regs := fun x t => regsK A x t ∧
         ∃ cv v h, x.a.r = .defnDecl cv v h ∧ natOpNamesH (fvx A x).wk cv.name = true
       res := resU, need := calleeNeed }
-    (fun x => match defnCI x.a.r with
-      | some ci => liftC A.C (A.K.natOpArmH (fvx A x).wk (fvx A x) ci) x.σ
-      | none => .error .exhausted)
+    (fun x => match x.a.r with
+      | .defnDecl cv v h => natOpStep A.C A.K cv (.defnInfo cv v h) x.σ
+      | _ => .error .exhausted)
 
 /-- `reduce_pin(rdi k)`: `reducePinH` on the opaque record `k` (as an axiom record, with its value), whose name
 is one of `reduceOpNames`. -/

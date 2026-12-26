@@ -1,5 +1,6 @@
 import ConLecheX86.F2.Prove.Env.View
 import ConLecheX86.F2.Prove.Env.LitRes
+import ConLecheX86.F2.Prove.View.LitWordHi
 import ConLecheX86.M4a.Arms
 import ConLecheX86.F2.Gen.OpenIf
 import ConLecheX86.Prove.Env.BlockFold
@@ -49,6 +50,16 @@ theorem foldM_append (ews : List (BitVec 64)) (hs : List (BitVec 32)) (ws : List
     (offs : List Nat) (o : Nat) :
     foldM ews hs ws lr (offs ++ [o]) = stepM ews hs (foldM ews hs ws lr offs) o := by
   simp [foldM, List.foldl_append]
+
+theorem foldM_lr_getLsbD_hi (ews : List (BitVec 64)) (hs : List (BitVec 32)) (ws : List (BitVec 32))
+    (lr : BitVec 64) (offs : List Nat) {i : Nat} (hi : 8 ≤ i) (hi64 : i < 64) :
+    (foldM ews hs ws lr offs).2.getLsbD i = lr.getLsbD i := by
+  induction offs generalizing ws lr with
+  | nil => rfl
+  | cons o offs ih =>
+    simp only [foldM, List.foldl_cons] at ih ⊢
+    rw [ih]
+    exact ConLecheX86.F2.Prove.Env.LitRes.litWord_getLsbD_hi lr _ hs _ hi hi64
 
 /-! ## The model fold -/
 

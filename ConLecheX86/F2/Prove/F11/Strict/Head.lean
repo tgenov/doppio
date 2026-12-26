@@ -104,7 +104,8 @@ theorem st_natTwoH {K : KnotH} (hK : StKnot K) (fe : EnvV) (depth : Nat) (c a b 
   · refine st_bind (rd_levelsNilQH _) (fun _ => ?_)
     refine st_ite (st_pure _) ?_
     split
-    · refine st_bind (hK.whnf _ _) (fun w₁ => ?_)
+    · refine st_ite (st_pure _) ?_
+      refine st_bind (hK.whnf _ _) (fun w₁ => ?_)
       refine st_bind (M3c.st_rawNatLitH fe w₁) (fun o₁ => ?_)
       split
       · refine st_bind (hK.whnf _ _) (fun w₂ => ?_)

@@ -19,7 +19,8 @@ def natTrioB (E : Env) : Bool :=
 
 /-- `Nat.beq`/`Nat.ble` stored → both `Bool` constructors stored. -/
 def boolB (E : Env) : Bool :=
-  !((E.find? natBeqName).isSome || (E.find? natBleName).isSome) ||
+  !(((E.find? natBeqName).isSome && !E.isNatUncert natBeqName) ||
+    ((E.find? natBleName).isSome && !E.isNatUncert natBleName)) ||
     ((E.find? boolTrueName).isSome && (E.find? boolFalseName).isSome)
 
 /-- `n` is stored as a constructor. -/

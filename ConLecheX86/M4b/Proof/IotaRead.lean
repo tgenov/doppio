@@ -2169,7 +2169,7 @@ theorem nidx_eq_of_beq {st : Store} {a b : Handle} {x y : ConLeche.Name}
 private theorem envOKV_decode_parts_ir' {st : Store} {V : EnvV} {env : Env} (hV : EnvOKV st V env) :
     ∃ cs ts os, V.base.consts.toList.mapM st.decCI = some cs ∧
       V.base.tables.toList.mapM st.decPT = some ts ∧ V.ovl.mapM st.decCI = some os ∧
-      env = ⟨os ++ cs.reverse, ts.reverse⟩ := by
+      env = ⟨os ++ cs.reverse, ts.reverse, V.base.natUncert⟩ := by
   have hd := hV.decode
   unfold EnvV.decode EnvT.decode at hd
   cases h1 : V.base.consts.toList.mapM st.decCI <;> cases h2 : V.base.tables.toList.mapM st.decPT <;>

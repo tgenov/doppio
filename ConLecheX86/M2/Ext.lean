@@ -9,14 +9,17 @@ namespace ConLecheX86.Link.Kept
 open ConLeche ConLeche.Verify ConLecheX86.Model
 
 theorem envExt_refl {E : Env} (hS : StoredFactsT E) : EnvExtT E E :=
-  ⟨fun _ _ h => h, fun _ _ => rfl, hS⟩
+  ⟨fun _ _ h => h, fun _ _ => rfl, hS, fun _ _ => rfl⟩
 
 theorem envExt_trans {E₁ E₂ E₃ : Env} (h₁ : EnvExtT E₁ E₂) (h₂ : EnvExtT E₂ E₃) : EnvExtT E₁ E₃ :=
   ⟨fun n ci h => h₂.find n ci (h₁.find n ci h),
    fun T hT => by
      have hT₂ : (E₂.find? T).isSome = true := by rw [ExtT.EnvExt.find_of_isSome h₁ hT]; exact hT
      rw [h₂.table T hT₂, h₁.table T hT],
-   h₁.facts⟩
+   h₁.facts,
+   fun c hc => by
+     have hc₂ : (E₂.find? c).isSome = true := by rw [ExtT.EnvExt.find_of_isSome h₁ hc]; exact hc
+     rw [h₂.natUncert c hc₂, h₁.natUncert c hc]⟩
 
 /-- **Fresh names and fresh tables extend the environment** (each temporary environment of a
 block's check is of this form over the prefix). -/
@@ -27,7 +30,7 @@ theorem envExt_pushDelta {E : Env} {L : List ConstantInfo} {Q : List ProjTable}
     intro n ci h
     rw [find?_pushDelta_of_not (fun c hc he => by rw [← he, hL c hc] at h; exact nomatch h)]
     exact h
-  refine ⟨hf, fun T hT => ?_, hS⟩
+  refine ⟨hf, fun T hT => ?_, hS, fun _ _ => rfl⟩
   have hfT : (E.pushDelta L Q).find? T = E.find? T := by
     obtain ⟨ci, hci⟩ := Option.isSome_iff_exists.mp hT
     rw [hci]; exact hf T ci hci

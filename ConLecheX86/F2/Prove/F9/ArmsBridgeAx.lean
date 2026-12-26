@@ -124,7 +124,7 @@ theorem find_of_rep {st : Store} {E : EnvT} {wk : Wk} {img e} (hwf : st.WF)
   cases hts : E.tables.toList.mapM st.decPT with
   | none => simp [EnvV.decode, EnvT.decode, EnvV.ofT, hcs, hts] at hd
   | some ts =>
-  have henv : env = ⟨cs.reverse, ts.reverse⟩ := by
+  have henv : env = ⟨cs.reverse, ts.reverse, E.natUncert⟩ := by
     simp [EnvV.decode, EnvT.decode, EnvV.ofT, hcs, hts] at hd
     first | exact hd.symm | exact hd
   subst henv

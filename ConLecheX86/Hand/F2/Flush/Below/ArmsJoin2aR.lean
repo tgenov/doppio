@@ -14,8 +14,8 @@ theorem armsBelow_of5R {L2 : Lim2} {mkB : EnvV → Bodies}
     (hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (mkB fe) knotFuel false))
     (hW : ∀ (fe : EnvV) (d : Nat) (i p : Handle),
       KExtKeep ((mkB fe).inferW false (knotHF2 L2 fe (mkB fe) knotFuel false) d i p))
-    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit},
-      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (u, σ') → ExtTop σ.store σ'.store)
+    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool},
+      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (b, σ') → ExtTop σ.store σ'.store)
     (hD : ∀ {pins : List NatOpPinSet} {pst : Pins.PinSt} {inl : Handle × Handle} {wk : Wk} {V : EnvV}
       {ci : CInfoH} {σ : RState} {p : Pins.PinSt} {σ' : RState},
       (KWB L2 mkB).divModPinH pins pst inl wk V ci σ = .ok (p, σ') → ExtTop σ.store σ'.store)
@@ -38,8 +38,8 @@ theorem declStep_below_stOK_hyps5R {L2 : Lim2} {mkB : EnvV → Bodies}
     (hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (mkB fe) knotFuel false))
     (hW : ∀ (fe : EnvV) (d : Nat) (i p : Handle),
       KExtKeep ((mkB fe).inferW false (knotHF2 L2 fe (mkB fe) knotFuel false) d i p))
-    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit},
-      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (u, σ') → ExtTop σ.store σ'.store)
+    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool},
+      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (b, σ') → ExtTop σ.store σ'.store)
     (hD : ∀ {pins : List NatOpPinSet} {pst : Pins.PinSt} {inl : Handle × Handle} {wk : Wk} {V : EnvV}
       {ci : CInfoH} {σ : RState} {p : Pins.PinSt} {σ' : RState},
       (KWB L2 mkB).divModPinH pins pst inl wk V ci σ = .ok (p, σ') → ExtTop σ.store σ'.store)

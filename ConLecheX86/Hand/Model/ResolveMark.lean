@@ -98,7 +98,7 @@ def defnMR (cv : CValH) (value : Handle) (hint : ReducibilityHint) : AM C Unit :
   | .ok ((), σ2) =>
   let ci := CInfoH.defnInfo cv value hint
   let V := EnvV.ofT σ2.env σ2.wk
-  match (if natOpNamesH σ2.wk cv.name then liftC C (K.natOpArmH σ2.wk V ci) σ2
+  match (if natOpNamesH σ2.wk cv.name then natOpStep C K cv ci σ2
          else .ok ((), σ2)) with
   | .error e => .error e
   | .ok ((), σ3) =>

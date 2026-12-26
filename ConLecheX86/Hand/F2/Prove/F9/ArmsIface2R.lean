@@ -339,15 +339,26 @@ def lvlEquivCR : Contract (AArgsR A (Handle × Handle)) :=
       res := res012, need := calleeNeed }
     (fun x => liftC A.C (A.C.isEquivL x.a.1 x.a.2) x.σ)
 
+/-- Shared model step for `nat_op_certify` (used by both `natOpCR` and `natOpMR`). -/
+def natOpRun (C : CoreI) (K : ColdI C) (V : EnvV) (r : DeclH) (σ : DS C) : Except Exit (Unit × DS C) :=
+  match r with
+  | .defnDecl cv v h =>
+    match liftC C (K.natOpArmH V.wk V (.defnInfo cv v h)) σ with
+    | .error e => .error e
+    | .ok (true, σ') => .ok ((), σ')
+    | .ok (false, σ') =>
+      match (C.store σ'.core).decodeN cv.name with
+      | some N => .ok ((), { σ' with env := σ'.env.markNatUncert N })
+      | none => .error .exhausted
+  | _ => .error .exhausted
+
 /-- R copy of `natOpC` (the marking resolve step). -/
 def natOpCR : Contract (AArgsR A RecK) :=
   amCR A
     { regs := fun x t => regsKR A x t ∧
         ∃ cv v h, x.a.r = .defnDecl cv v h ∧ natOpNamesH (fvxR A x).wk cv.name = true
       res := resU, need := calleeNeed }
-    (fun x => match defnCI x.a.r with
-      | some ci => liftC A.C (A.K.natOpArmH (fvxR A x).wk (fvxR A x) ci) x.σ
-      | none => .error .exhausted)
+    (fun x => natOpRun A.C A.K (fvxR A x) x.a.r x.σ)
 
 def divModCR : Contract (AArgsR A RecK) :=
   amCR A
@@ -462,8 +473,8 @@ def KeepsDeclR : Prop :=
       valueMR A.C A.K cv v σ = .ok (u, σ') → (A.C.store σ'.core).decl = (A.C.store σ.core).decl ∧ σ'.env = σ.env) ∧
   (∀ (cv : CValH) (σ σ' : DS A.C) (u : Unit),
       propMF2 A.C cv σ = .ok (u, σ') → (A.C.store σ'.core).decl = (A.C.store σ.core).decl ∧ σ'.env = σ.env) ∧
-  (∀ (wk : Wk) (V : EnvV) (ci : CInfoH) (σ σ' : DS A.C) (u : Unit),
-      liftC A.C (A.K.natOpArmH wk V ci) σ = .ok (u, σ') →
+  (∀ (wk : Wk) (V : EnvV) (ci : CInfoH) (σ σ' : DS A.C) (b : Bool),
+      liftC A.C (A.K.natOpArmH wk V ci) σ = .ok (b, σ') →
       (A.C.store σ'.core).decl = (A.C.store σ.core).decl ∧ σ'.env = σ.env) ∧
   (∀ (wk : Wk) (V : EnvV) (ci : CInfoH) (v : Handle) (σ σ' : DS A.C) (u : Unit),
       liftC A.C (A.K.reducePinH wk V ci v) σ = .ok (u, σ') →

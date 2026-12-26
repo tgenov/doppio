@@ -53,7 +53,7 @@ theorem natLit_res {st : Store} {fe : EnvV} {lr : BitVec 64} (hV : fe.ovl = [])
   have e2 := ConLecheX86.Prove.View.litFlagsH_eq_found st (fe := fe) (E := fe.base) (wk := fe.wk) rfl rfl
   rw [ConLecheX86.Prove.View.ofT_eq_of_ovl hV] at e1 e2
   rw [e1, e2]
-  obtain ⟨b1, b2⟩ := h.1
+  obtain ⟨b1, b2, -⟩ := h.1
   obtain ⟨r1, r2⟩ := ConLecheX86.Prove.F7.LitOk.litResOK_iff.mp h.2
   exact ⟨b1.symm.trans r1, b2.symm.trans r2⟩
 

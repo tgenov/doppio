@@ -325,7 +325,7 @@ structure RecResT (env : Env) (c : ConstantInfo) : Prop where
 theorem pushDelta_inj {P : Env} {L L' : List ConstantInfo} {Q Q' : List ProjTable}
     (h : P.pushDelta L Q = P.pushDelta L' Q') : L = L' ∧ Q = Q' := by
   simp only [Env.pushDelta, Env.mk.injEq] at h
-  exact ⟨List.reverse_inj.mp (List.append_cancel_right h.1), List.reverse_inj.mp (List.append_cancel_right h.2)⟩
+  exact ⟨List.reverse_inj.mp (List.append_cancel_right h.1), List.reverse_inj.mp (List.append_cancel_right h.2.1)⟩
 
 /-- **What an accepted inductive block stores resolves with `Char.ofNat` asked at a string literal**, when its
 records' types and rules do. -/
@@ -344,8 +344,11 @@ theorem blockRes {pins : List NatOpPinSet} {P : Env} {block : List ConstantInfo}
     have hs := StoredResT.of_wf hwf' (.inl (strLitKept_charOfNat hk))
     exact ⟨fun c hc => hs.consts c (hcm c hc), fun t ht => hs.tables t (htm t ht)⟩
   | false =>
-    obtain ⟨hp, -, -⟩ := kind_pushes_fresh h
-    obtain ⟨hL, hQ⟩ := pushDelta_inj hp
+    obtain ⟨⟨hpc, hpt⟩, -, -, -⟩ := kind_pushes_fresh h
+    have hL : L = declConstants (.indDecl block nP) :=
+      List.reverse_inj.mp (List.append_cancel_right hpc)
+    have hQ : Q = declTables (.indDecl block nP) :=
+      List.reverse_inj.mp (List.append_cancel_right hpt)
     have hb' : ∀ c ∈ block, noStrRec c := fun c hc =>
       ⟨noStrE_of_resolves hk (hb c hc).type, fun cv mI rP isK rules he r hr =>
         noStrE_of_resolves hk ((hb c hc).rules cv mI rP isK rules he r hr)⟩

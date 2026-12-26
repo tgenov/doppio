@@ -22,7 +22,7 @@ variable (C) (K : ColdI C) (indArm : List CInfoH → Nat → AM C Unit)
 /-! ## The boundary after an install, and after a record that installs nothing -/
 
 /-- The pure environment after one install. -/
-abbrev push1 (P : Env) (ci : ConstantInfo) : Env := ⟨ci :: P.consts, P.tables⟩
+abbrev push1 (P : Env) (ci : ConstantInfo) : Env := ⟨ci :: P.consts, P.tables, P.natUncert⟩
 
 theorem push1_find {P : Env} {ci : ConstantInfo} (hfresh : P.find? ci.name = none) {n : Name}
     {x : ConstantInfo} (h : P.find? n = some x) : (push1 P ci).find? n = some x := by
@@ -87,13 +87,106 @@ theorem skip_finish {σ : DS C} {c1 : C.CS} {P : Env} {d : Declaration}
       (C.store σ.core).Ext (C.store c1) ∧ checkDeclKind (pureOps .verified) σ.pins P d = .ok P' :=
   ⟨P, ⟨hk1, EnvT.decode_ext hx1 hB.dec, hB.facts, hB.envWF, hB.inl.ext hx1⟩, rfl, rfl, hx1, hpure⟩
 
+/-- `EnvOK` preserved under `markNatUncert`. -/
+theorem EnvOK.markNatUncert {st : Store} {E : EnvT} {P : Env} (hok : EnvOK st E P) (c : Name) :
+    EnvOK st (E.markNatUncert c) (P.markNatUncert c) := by
+  refine ⟨?_, hok.find, hok.word, hok.natRes, hok.strRes⟩
+  have hd := hok.decode
+  simp only [EnvT.decode, EnvT.markNatUncert, Env.markNatUncert, Option.bind_eq_bind,
+    Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hd ⊢
+  obtain ⟨cs, hcs, ts, hts, rfl⟩ := hd
+  exact ⟨cs, hcs, ts, hts, rfl⟩
+
+/-- `EnvOKV` preserved under `markNatUncert` at the boundary view. -/
+theorem EnvOKV.markNatUncert {st : Store} {E : EnvT} {wk : Wk} {P : Env}
+    (hv : EnvOKV st (EnvV.ofT E wk) P) (c : Name) :
+    EnvOKV st (EnvV.ofT (E.markNatUncert c) wk) (P.markNatUncert c) := by
+  refine ⟨?_, hv.find, hv.wk⟩
+  have hd := hv.decode
+  simp only [EnvV.decode, EnvV.ofT, EnvT.decode, EnvT.markNatUncert, Env.markNatUncert,
+    List.mapM_nil, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+    Option.some.injEq] at hd ⊢
+  obtain ⟨e, ⟨cs, hcs, ts, hts, rfl⟩, os, rfl, rfl⟩ := hd
+  exact ⟨⟨cs.reverse, ts.reverse, c :: E.natUncert⟩, ⟨cs, hcs, ts, hts, rfl⟩, [], rfl, rfl⟩
+
+/-- **The install at the end of `.defnDecl` when `natOp` certification failed**: `σ` already has
+`ci.name` marked in `σ.env.natUncert`, so `installH` installs `ci` with `natUncert` preserved. -/
+theorem installH_finish_uncert (hC : CoreSpec C KOK) {σ σ' : DS C} {c4 : C.CS} {P : Env}
+    {d : Declaration} {c : CInfoH} {ci : ConstantInfo}
+    (hB : BInv C KOK σ P) (hk4 : KOK P P (view σ) c4) (hx4 : (C.store σ.core).Ext (C.store c4))
+    (hci : (C.store c4).decCI c = some ci) (hfresh : P.find? ci.name = none)
+    (hpure : checkDeclKind (pureOps .verified) σ.pins P d = .ok ((push1 P ci).markNatUncert ci.name))
+    (hrt : EnvWF ((push1 P ci).markNatUncert ci.name) →
+      Kept.ConstResT ((push1 P ci).markNatUncert ci.name) ci)
+    (h : installH C c { σ with core := c4, env := σ.env.markNatUncert ci.name } = .ok ((), σ'))
+    (hf : Kept.factsOkH (C.store σ'.core) σ.env σ'.env σ.wk = true) (hbn : basisNamesOk d = true) :
+    ∃ P', BInv C KOK σ' P' ∧ σ'.pins = σ.pins ∧ σ'.wk = σ.wk ∧
+      (C.store σ.core).Ext (C.store σ'.core) ∧ checkDeclKind (pureOps .verified) σ.pins P d = .ok P' := by
+  rw [installH_eq] at h
+  obtain rfl := (Prod.mk.inj (Except.ok.inj h)).2
+  simp only at hf
+  have hwf4 := hC.wf hk4
+  have hbase4 : EnvOK (C.store c4) σ.env P := hC.base hk4
+  have hV4 := hC.view hk4
+  have hwk4 : WkOK (C.store c4) σ.wk := hV4.wk
+  have hres4 := hC.res hk4
+  obtain ⟨hm, hR, hok', hv', hL, hQ⟩ :=
+    installH_store_spec' hwf4 hbase4 hwk4 hres4 hci hfresh
+  have hpush_comm : ((σ.env.markNatUncert ci.name).pushConst (C.store c4) c) =
+      ((σ.env.pushConst (C.store c4) c).1, (σ.env.pushConst (C.store c4) c).2.markNatUncert ci.name) := by
+    rfl
+  have hist_eq : installStore (C.store c4) (σ.env.markNatUncert ci.name) σ.wk c =
+      installStore (C.store c4) σ.env σ.wk c := by
+    unfold installStore EnvT.pushConst EnvT.markNatUncert
+    rfl
+  rw [hist_eq, hpush_comm] at hf ⊢
+  rw [hC.store_with] at hf ⊢
+  let P' := (push1 P ci).markNatUncert ci.name
+  have hok'' : EnvOK (installStore (C.store c4) σ.env σ.wk c)
+      ((σ.env.pushConst (C.store c4) c).2.markNatUncert ci.name) P' :=
+    EnvOK.markNatUncert hok' ci.name
+  have hv'' : EnvOKV (installStore (C.store c4) σ.env σ.wk c)
+      (EnvV.ofT ((σ.env.pushConst (C.store c4) c).2.markNatUncert ci.name) σ.wk) P' :=
+    EnvOKV.markNatUncert hv' ci.name
+  have hH : HeadEnv P' := Kept.kind_headEnv hB.facts.tables hB.envWF (Kept.natTrioB_of hB.facts.stored.natTrio) hpure
+    (Kept.factsOkH_sound hok'' hv''.wk hL hQ hf).1 hbn
+  have hwfP' : EnvWF P' := Kept.kind_envWF hB.envWF hpure
+  have hfacts : Kept.Facts P' :=
+    Kept.Facts.of_factsOkH_ct hB.facts hwfP' (by simp [P', Env.markNatUncert])
+      (by simp [P', Env.markNatUncert]) (fun _ _ hx => push1_find hfresh hx) hok'' hv''.wk
+      hL hQ hf (fun c hc => by rw [List.mem_singleton.mp hc]; exact hrt hwfP') (fun _ ht => nomatch ht) hH
+  have hkok := hC.install (V' := EnvV.ofT ((σ.env.pushConst (C.store c4) c).2.markNatUncert ci.name) σ.wk) hk4 rfl
+    (Kept.envExt_of_kind hB.facts.storedT hpure) hm hR hok'' hv'' hH hfacts.storedT
+  refine ⟨P', ⟨hkok, ?_, hfacts, hwfP', ?_⟩, rfl, rfl, hx4.trans (Kept.meta_ext hm).1, hpure⟩
+  · rw [hC.store_with]
+    exact hok''.decode
+  · simp only [hC.store_with]
+    exact hB.inl.ext (hx4.trans (Kept.meta_ext hm).1)
+
 /-- The structural Nat operation's pure facts at `env2 = ci :: P`. -/
 def NatOpFacts (P : Env) (v : ConstantVal) (e : Expr) (hint : ReducibilityHint) : Prop :=
-  natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = true ∧
-  natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = true ∧
+  natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+  natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
   certifyEqs ((pureOps .verified).isDefEq P) 2
     ((natOpEquations 0 v.name).map fun eq =>
       (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok true
+
+/-- Failure of `natOp` certification at `env2 = ci :: P`. -/
+def NatOpFail (P : Env) (v : ConstantVal) (e : Expr) (hint : ReducibilityHint) : Prop :=
+  (natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name &&
+    natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name) = false ∨
+  (natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+    natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+    certifyEqs ((pureOps .verified).isDefEq P) 2
+      ((natOpEquations 0 v.name).map fun eq =>
+        (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok false)
+
+private theorem natOp_disjoint_other {n : Name} (h : natOpNames.contains n = true) :
+    byteOpNames.contains n = false ∧ natDivModNames.contains n = false ∧
+      ofListGateNames.contains n = false := by
+  simp only [natOpNames, List.contains_cons, List.contains_nil, Bool.or_eq_true, beq_iff_eq,
+    Bool.or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 theorem find_cons_defn (vv : ConstantVal) (e : Expr) (hint : ReducibilityHint) (l : List ConstantInfo) :
     List.find? (fun x => x.name == vv.name) (.defnInfo vv e hint :: l) = some (.defnInfo vv e hint) := by
@@ -107,7 +200,7 @@ theorem defnTail_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH}
     (hk2 : KOK P P (view σ) c2) (hx12 : (C.store σ.core).Ext (C.store c2))
     (hccv : pureCCV P vv true false false = .ok ()) (hrty : resolves P vv.type = true) (hval : ValueFacts P vv e)
     (h : (match (if natOpNamesH σ.wk cv.name then
-              liftC C (K.natOpArmH σ.wk (EnvV.ofT σ.env σ.wk) (.defnInfo cv v hint)) { σ with core := c2 }
+              natOpStep C K cv (.defnInfo cv v hint) { σ with core := c2 }
             else .ok ((), { σ with core := c2 })) with
         | .error e => .error e
         | .ok ((), σ3) =>
@@ -137,17 +230,17 @@ theorem defnTail_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH}
   have hfresh := pureCCV_fresh hccv
   have hpure : (natOpNames.contains vv.name = true → NatOpFacts P vv e hint) →
       (byteOpNames.contains vv.name = true → checkByteOp (pureOps .verified) P
-        ⟨.defnInfo vv e hint :: P.consts, P.tables⟩ vv.name = .ok ()) →
+        ⟨.defnInfo vv e hint :: P.consts, P.tables, P.natUncert⟩ vv.name = .ok ()) →
       (natDivModNames.contains vv.name = true →
-        checkDivModPin (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables⟩ vv.name = .ok ()) →
+        checkDivModPin (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables, P.natUncert⟩ vv.name = .ok ()) →
       (ofListGateNames.contains vv.name = true →
-        checkOfListGate (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables⟩ vv.name = .ok ()) →
+        checkOfListGate (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables, P.natUncert⟩ vv.name = .ok ()) →
       checkDeclKind (pureOps .verified) σ.pins P (.defnDecl vv e hint) =
         .ok (push1 P (.defnInfo vv e hint)) := by
     intro hn hb hdm hl
     simp only [pureCCV] at hccv
     have hl' : checkOfListGate (pureOps .verified) σ.pins P
-        ⟨.defnInfo vv e hint :: P.consts, P.tables⟩ vv.name = .ok () := by
+        ⟨.defnInfo vv e hint :: P.consts, P.tables, P.natUncert⟩ vv.name = .ok () := by
       by_cases hc : ofListGateNames.contains vv.name = true
       · exact hl hc
       · simp only [checkOfListGate, hc]; rfl
@@ -169,21 +262,72 @@ theorem defnTail_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH}
     · obtain ⟨f1, f2, f3⟩ := hn hc1
       simp [f1, f2, f3, hb hc2, hdm hc3, hl', Env.find?, find_cons_defn, Bind.bind, Except.bind, Pure.pure,
         Except.pure]
+  have hpure_fail : natOpNames.contains vv.name = true → NatOpFail P vv e hint →
+      checkDeclKind (pureOps .verified) σ.pins P (.defnDecl vv e hint) =
+        .ok ((push1 P (.defnInfo vv e hint)).markNatUncert vv.name) := by
+    intro hc1 hfail
+    obtain ⟨hnb, hnd, hno⟩ := natOp_disjoint_other hc1
+    simp only [pureCCV] at hccv
+    simp only [checkDeclKind, hccv, checkDefnVal_ok hval, hc1, hnb, hnd, checkOfListGate, hno,
+      Bool.false_eq_true, ↓reduceIte]
+    rcases hfail with hg | ⟨f1, f2, f3⟩
+    · simp [hg, push1, Bind.bind, Except.bind, Pure.pure, Except.pure]
+    · simp [f1, f2, f3, push1, Env.find?, find_cons_defn, Bind.bind, Except.bind, Pure.pure, Except.pure]
   split at h
   · exact nomatch h
   next σ3 h3 =>
-  obtain ⟨c3, rfl, hk3, hx3, hn⟩ : ∃ c3, σ3 = { σ with core := c3 } ∧ KOK P P (view σ) c3 ∧
-      (C.store c2).Ext (C.store c3) ∧ (natOpNames.contains vv.name = true → NatOpFacts P vv e hint) := by
+  obtain ⟨natOk, c3, hσ3, hk3, hx3, hnt, hnf⟩ : ∃ (natOk : Bool) (c3 : C.CS),
+      σ3 = (if natOk then { σ with core := c3 } else { σ with core := c3, env := σ.env.markNatUncert vv.name }) ∧
+      KOK P P (view σ) c3 ∧ (C.store c2).Ext (C.store c3) ∧
+      (natOk = true → natOpNames.contains vv.name = true → NatOpFacts P vv e hint) ∧
+      (natOk = false → natOpNames.contains vv.name = true ∧ NatOpFail P vv e hint) := by
     split at h3
     next hr =>
-      obtain ⟨c3, hrun, rfl⟩ := liftC_ok h3
-      obtain ⟨hk3, hx3, f1, f2, f3⟩ := hK.natOpArmH hB.envWF hk2 hci2
-        (by rw [← natOpNamesH_iff hwf2 hwk2 hN2]; exact hr) hval.noFvar hrun
-      exact ⟨c3, rfl, hk3, hx3, fun _ => ⟨f1, f2, f3⟩⟩
+      unfold natOpStep at h3
+      have hnm : natOpNames.contains vv.name = true := by
+        rw [← natOpNamesH_iff hwf2 hwk2 hN2]; exact hr
+      cases hl : liftC C (K.natOpArmH σ.wk (EnvV.ofT σ.env σ.wk) (.defnInfo cv v hint)) { σ with core := c2 } with
+      | error e => rw [hl] at h3; exact nomatch h3
+      | ok res =>
+        obtain ⟨ok, σ3'⟩ := res
+        rw [hl] at h3
+        obtain ⟨c3, hrun, rfl⟩ := liftC_ok hl
+        obtain ⟨hk3, hx3, ht, hf'⟩ := hK.natOpArmH hB.envWF hk2 hci2 hnm hval.noFvar hrun
+        cases ok with
+        | true =>
+          obtain rfl := (Prod.mk.inj (Except.ok.inj h3)).2
+          exact ⟨true, c3, rfl, hk3, hx3, fun _ _ => ht rfl, fun h => nomatch h⟩
+        | false =>
+          have hN3' : (C.store c3).decodeN cv.name = some vv.name := decodeN_ext hx3 hN2
+          simp only [hN3'] at h3
+          obtain rfl := (Prod.mk.inj (Except.ok.inj h3)).2
+          exact ⟨false, c3, by simp, hk3, hx3, (fun h _ => nomatch h), fun _ => ⟨hnm, hf' rfl⟩⟩
     next hr =>
       obtain rfl := (Prod.mk.inj (Except.ok.inj h3)).2
-      exact ⟨c2, rfl, hk2, Store.Ext.refl _, fun hc => absurd hc (by
-        rw [← natOpNamesH_iff hwf2 hwk2 hN2]; exact hr)⟩
+      exact ⟨true, c2, rfl, hk2, Store.Ext.refl _,
+        fun _ hc => absurd hc (by rw [← natOpNamesH_iff hwf2 hwk2 hN2]; exact hr),
+        fun h => nomatch h⟩
+  cases natOk
+  · simp only [Bool.false_eq_true, ↓reduceIte] at hσ3
+    subst hσ3
+    obtain ⟨hc1, hfail⟩ := hnf rfl
+    obtain ⟨hnb, hnd, hno⟩ := natOp_disjoint_other hc1
+    have hwf3 := hC.wf hk3
+    have hwk3 : WkOK (C.store c3) σ.wk := (hC.view hk3).wk
+    have hN3 := (decCV_parts (decCV_ext (hx12.trans hx3) hcv)).1
+    have hbF : byteOpNamesH σ.wk cv.name = false := by
+      rw [← byteOpNamesH_iff hwf3 hwk3 hN3] at hnb; exact hnb
+    have hdF : natDivModNamesH σ.wk cv.name = false := by
+      rw [← natDivModNamesH_iff hwf3 hwk3 hN3] at hnd; exact hnd
+    have hoF : ofListGateNamesH σ.wk cv.name = false := by
+      rw [← ofListGateNamesH_iff hwf3 hwk3 hN3] at hno; exact hno
+    simp only [hbF, hdF, hoF, Bool.false_eq_true, ↓reduceIte] at h
+    exact installH_finish_uncert C hC hB hk3 (hx12.trans hx3)
+      (decCI_ext hx3 hci2) hfresh (hpure_fail hc1 hfail)
+      (fun _ => constResT_plain (push1_mono hfresh) hrty (fun _ _ _ he => by cases he; exact hval.res)
+        (fun _ _ _ _ _ he => nomatch he)) h hf hbn
+  simp only [↓reduceIte] at hσ3
+  subst hσ3
   have hwf3 := hC.wf hk3
   have hwk3 : WkOK (C.store c3) σ.wk := (hC.view hk3).wk
   have hci3 := decCI_ext hx3 hci2
@@ -193,7 +337,7 @@ theorem defnTail_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH}
   next σ4 h4 =>
   obtain ⟨c4, rfl, hk4, hx4, hb⟩ : ∃ c4, σ4 = { σ with core := c4 } ∧ KOK P P (view σ) c4 ∧
       (C.store c3).Ext (C.store c4) ∧ (byteOpNames.contains vv.name = true →
-        checkByteOp (pureOps .verified) P ⟨.defnInfo vv e hint :: P.consts, P.tables⟩ vv.name = .ok ()) := by
+        checkByteOp (pureOps .verified) P ⟨.defnInfo vv e hint :: P.consts, P.tables, P.natUncert⟩ vv.name = .ok ()) := by
     split at h4
     next hr =>
       obtain ⟨c4, hrun, rfl⟩ := liftC_ok h4
@@ -213,7 +357,7 @@ theorem defnTail_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH}
   next σ5 h5 =>
   obtain ⟨c5, p5, rfl, hk5, hx5, hdm⟩ : ∃ c5 p5, σ5 = { σ with core := c5, pst := p5 } ∧ KOK P P (view σ) c5 ∧
       (C.store c4).Ext (C.store c5) ∧ (natDivModNames.contains vv.name = true →
-        checkDivModPin (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables⟩ vv.name = .ok ()) := by
+        checkDivModPin (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables, P.natUncert⟩ vv.name = .ok ()) := by
     split at h5
     next hr =>
       obtain ⟨p, c5, hrun, rfl⟩ := pinC_ok h5
@@ -234,7 +378,7 @@ theorem defnTail_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH}
   next σ6 h6 =>
   obtain ⟨c6, p6, rfl, hk6, hx6, hl⟩ : ∃ c6 p6, σ6 = { σ with core := c6, pst := p6 } ∧ KOK P P (view σ) c6 ∧
       (C.store c5).Ext (C.store c6) ∧ (ofListGateNames.contains vv.name = true →
-        checkOfListGate (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables⟩ vv.name = .ok ()) := by
+        checkOfListGate (pureOps .verified) σ.pins P ⟨.defnInfo vv e hint :: P.consts, P.tables, P.natUncert⟩ vv.name = .ok ()) := by
     split at h6
     next hr =>
       obtain ⟨p, c6, hrun, rfl⟩ := pinC_ok h6
@@ -246,7 +390,7 @@ theorem defnTail_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH}
       exact ⟨c5, p5, rfl, hk5, Store.Ext.refl _, fun hc => absurd hc (by
         rw [← ofListGateNamesH_iff hwf5 hwk5 hN5]; exact hr)⟩
   exact installH_finish (σ := { σ with pst := p6 }) C hC hB.withPst hk6 (hx15.trans hx6)
-    (decCI_ext hx6 hci5) hfresh (hpure hn hb hdm hl)
+    (decCI_ext hx6 hci5) hfresh (hpure (hnt rfl) hb hdm hl)
     (fun _ => constResT_plain (push1_mono hfresh) hrty (fun _ _ _ he => by cases he; exact hval.res)
       (fun _ _ _ _ _ he => nomatch he)) h hf hbn
 
@@ -332,7 +476,7 @@ theorem opaqueM_link (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) {cv : CValH} 
   have hwf2 := hC.wf hk2
   have hwk2 : WkOK (C.store c2) σ.wk := (hC.view hk2).wk
   have hpureOf : (reduceOpNames.contains vv.name = true →
-      checkReducePin (pureOps .verified) P ⟨.axiomInfo vv :: P.consts, P.tables⟩ vv.name e = .ok ()) →
+      checkReducePin (pureOps .verified) P ⟨.axiomInfo vv :: P.consts, P.tables, P.natUncert⟩ vv.name e = .ok ()) →
       checkDeclKind (pureOps .verified) σ.pins P (.opaqueDecl vv e) = .ok (push1 P (.axiomInfo vv)) := by
     intro hred
     simp only [pureCCV] at hccv

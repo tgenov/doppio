@@ -29,7 +29,8 @@ def sigNOG [XHost] (T : Tables2) : QSig T NOGArgs where
   regs x a t := a.S = x.S ∧ t.regs.rdi.toBitVec = BitVec.ofNat 64 a.k ∧ a.k < 2 ^ 32 ∧ a.k < a.d.n ∧
     ConLecheX86.Prove.F9.Decl.DeclShape a.d ∧ RecAt a.d.dw a.d.bw a.d.top a.k a.r ∧
     (∃ ent, x.st.nodes[a.cv.name]? = some ent) ∧ (∃ ent, x.st.nodes[a.cv.type]? = some ent) ∧
-    a.d.top ≤ a.d.bw.length
+    a.d.top ≤ a.d.bw.length ∧
+    (∀ j' : Fin 15, (u64At x.img.us (hslot x.hs (27 + j'.val) + 4) >>> 32).toNat % 32 = 8 + j'.val)
   xcells a := DeclCells a.S a.d ∗ NatOpTblCells
   xacc a := DeclRd a.S a.d ∧ RdOK tblAddr (4 * natOpWords.length)
   need := nogNeed
@@ -42,10 +43,13 @@ def nogLit {T : Tables2} (x : QX T) : Bool :=
   natShapeM x (hof x.hs 8204) 4 (hof x.hs 8484) 1 && natShapeM x (hof x.hs 8208) 5 (hof x.hs 8468) 1 &&
     natShapeM x (hof x.hs 8212) 5 (hof x.hs 8488) 1
 
-/-- (2) `allFoundH V2 (natOpDeps N)` as the code asks it: each dep's name is `c` (the overlay entry) or `env_find`
-finds it at the view. -/
+/-- (2) `allFoundCertH V2 N (natOpDeps N)` as the code asks it: each dep's name is `c` (the overlay entry) or it is
+not marked uncertified in `V.base.natUncert` and `env_find` finds it at the view. -/
 def nogDeps {T : Tables2} (x : QX T) (c : Nat) (e : OpEntry) : Bool :=
-  e.deps.all (fun o => hof x.hs o == c || (x.V.findV x.st (hof x.hs o)).isSome)
+  e.deps.all (fun o =>
+    hof x.hs o == c ||
+    (!x.V.base.natUncert.contains ((natOpNames ++ natDivModNames).getD ((o - 8192) / 4 - 27) .anonymous) &&
+      (x.V.findV x.st (hof x.hs o)).isSome))
 
 /-- (3) With flag bit 0: `nat_shape(Bool.true, 0, const Bool [], 1)` and `nat_shape(Bool.false, 0, const Bool [], 1)`
 (H slots 8364, 8368; 8516). -/

@@ -169,7 +169,8 @@ theorem projStep_of_rep (V : Tables2) (hR : ProjRep V) : ProjStep V := by
       tab_ren := ?_, packed := hpl.packed hinv.packed, grows := hinv.grows.trans (PromotedList.grows hpl),
       c5_eq := ?_,
       cache := ConLecheX86.F2.Prove.Cap16.GoLeafArms.cz_trans hinv.wf hinv.imgok hgr' hok'.wf
-        (pl_keeps' hpl) hinv.cache hcz' }
+        (pl_keeps' hpl) hinv.cache hcz',
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hrenG u (Or.inl (hbelow k c'' o u hc'' ho'' hlt hu))

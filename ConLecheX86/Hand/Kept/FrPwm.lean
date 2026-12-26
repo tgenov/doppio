@@ -154,6 +154,10 @@ theorem OK.tables {fe : EnvV} {σ : RState} {f : Img} (Q : List ProjTableH) (h :
     OK { fe with base := { fe.base with tables := fe.base.tables ++ Q.toArray } } σ f :=
   ⟨h.1, fun i hi hs => (h.2 i hi hs).tables Q⟩
 
+theorem OK.markNatUncert {fe : EnvV} {σ : RState} {f : Img} (N : Name) (h : OK fe σ f) :
+    OK { fe with base := fe.base.markNatUncert N } σ f :=
+  ⟨h.1, fun i hi hs => (h.2 i hi hs).markNatUncert N⟩
+
 /-- A bump of the local generation keeps the clause. -/
 theorem OK.bumpLgen {fe : EnvV} {σ : RState} {f : Img} (h : OK fe σ f) :
     OK fe { σ with lgen := σ.lgen + 1 } f :=

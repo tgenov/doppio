@@ -128,13 +128,13 @@ theorem projRep (V : Tables2) : ProjRep V := by
       (List.range (pConsts gh k0 (.indInfo v caps) (offTab gh) tab').size).filterMap
         (tableOfK ⟨(afterProj x gh k0 (.indInfo v caps) (offTab gh) st' img' vi' tab').V, [], x.fe.wk⟩
           (setHalves gh.e.ews (2 * offTab gh) (ConLecheX86.Prove.Cap16.TopInd.projHalves tab')) gh.e.off) := by
-    have hf : tableOfK ⟨⟨pConsts gh k0 (.indInfo v caps) (offTab gh) tab', gh.V.tables⟩, [], x.fe.wk⟩
+    have hf : tableOfK ⟨⟨pConsts gh k0 (.indInfo v caps) (offTab gh) tab', gh.V.tables, gh.V.natUncert⟩, [], x.fe.wk⟩
           (setHalves gh.e.ews (2 * offTab gh) (ConLecheX86.Prove.Cap16.TopInd.projHalves tab')) gh.e.off =
         tableOfK ⟨(afterProj x gh k0 (.indInfo v caps) (offTab gh) st' img' vi' tab').V, [], x.fe.wk⟩
           (setHalves gh.e.ews (2 * offTab gh) (ConLecheX86.Prove.Cap16.TopInd.projHalves tab')) gh.e.off :=
       funext fun k => rfl
     show ((List.range (pConsts gh k0 (.indInfo v caps) (offTab gh) tab').size).filterMap
-      (tableOfK ⟨⟨pConsts gh k0 (.indInfo v caps) (offTab gh) tab', gh.V.tables⟩, [], x.fe.wk⟩
+      (tableOfK ⟨⟨pConsts gh k0 (.indInfo v caps) (offTab gh) tab', gh.V.tables, gh.V.natUncert⟩, [], x.fe.wk⟩
         (setHalves gh.e.ews (2 * offTab gh) (ConLecheX86.Prove.Cap16.TopInd.projHalves tab'))
           gh.e.off)).toArray.toList = _
     rw [List.toList_toArray, hf]

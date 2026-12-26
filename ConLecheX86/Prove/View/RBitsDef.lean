@@ -50,6 +50,21 @@ theorem RBase.of_view {st : Store} {fe fe' : EnvV} (hb : fe'.base = fe.base) (hw
   rw [hb, hw]
   exact h
 
+/-- Marking an operation uncertified in `fe.base.natUncert` preserves `RBase` (since `find?`, `ResOK`,
+`DeclRes`, and `LitRes` are independent of `natUncert`). -/
+theorem RBase.markNatUncert {st : Store} {fe : EnvV} (N : Name) (h : RBase st fe) :
+    RBase st { fe with base := fe.base.markNatUncert N } := by
+  obtain ⟨env, hv, hr, hd, hl⟩ := h
+  refine ⟨env.markNatUncert N, ?_,
+    fun h hb => let ⟨e, he, hr'⟩ := hr h hb; ⟨e, he, ConLecheX86.Link.Kept.res_of_find (env := env) (env' := env.markNatUncert N) (fun _ _ h => h) hr'⟩,
+    hd, ⟨hl.nat, hl.str⟩⟩
+  refine ⟨?_, hv.find, hv.wk⟩
+  have hdec := hv.decode
+  simp only [EnvV.decode, EnvV.ofT, EnvT.decode, EnvT.markNatUncert, Env.markNatUncert,
+    Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hdec ⊢
+  obtain ⟨_, ⟨cs, hcs, ts, hts, rfl⟩, os, hos, rfl⟩ := hdec
+  exact ⟨_, ⟨cs, hcs, ts, hts, rfl⟩, os, hos, rfl⟩
+
 /-- The R clause of a step that changes nothing. -/
 theorem StoreStepR.refl (st : Store) : StoreStepR st st :=
   fun _ _ _ hv hr _ _ => ⟨hv, hr⟩

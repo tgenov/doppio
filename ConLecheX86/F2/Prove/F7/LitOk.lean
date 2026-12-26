@@ -255,8 +255,8 @@ theorem basis_mask {st : Store} {V : EnvV} {lr : BitVec 64} {hs : List (BitVec 3
     lr.getLsbD (bitOf mask) = foundBase st V hs (slotsOf mask) := by
   rcases hm with rfl | rfl | rfl
   · exact hb.1
-  · exact (Prod.mk.inj hb.2).1
-  · exact (Prod.mk.inj hb.2).2
+  · exact (Prod.mk.inj hb.2.1).1
+  · exact (Prod.mk.inj hb.2.1).2
 
 /-! ## The frame -/
 

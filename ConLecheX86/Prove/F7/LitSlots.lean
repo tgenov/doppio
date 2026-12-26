@@ -1,6 +1,7 @@
 import ConLecheX86.M4a.Env
 import ConLecheX86.M4a.ResWalk
 import ConLecheX86.M4a.Names
+import ConLecheX86.Prove.View.LitBasisDef
 
 open ConLeche ConLecheX86.Model
 
@@ -41,7 +42,8 @@ def NamesAt (st : Store) (hs : List (BitVec 32)) (sl : List (Nat × Name)) : Pro
 table; bit 1 iff those of a string literal are; bit 2 iff those of a byte array literal are. -/
 def LitBasis (st : Store) (V : EnvV) (lr : BitVec 64) (hs : List (BitVec 32)) : Prop :=
   (lr.getLsbD 0 = foundBase st V hs (slotsOf 1)) ∧
-    (lr.getLsbD 1, lr.getLsbD 2) = (foundBase st V hs (slotsOf 2), foundBase st V hs (slotsOf 4))
+    (lr.getLsbD 1, lr.getLsbD 2) = (foundBase st V hs (slotsOf 2), foundBase st V hs (slotsOf 4)) ∧
+    ConLecheX86.Prove.View.NatUncertOK V.base lr
 
 /-- A name found in the table is found at the view (the overlay first, else the table's answer). -/
 theorem findV_of_base {st : Store} {V : EnvV} {h : Handle} (hb : (V.base.findH st h).isSome) :

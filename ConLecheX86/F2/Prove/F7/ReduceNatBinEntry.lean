@@ -1,5 +1,6 @@
 import ConLecheX86.F2.Prove.F7.ReduceNatBinBase
 import ConLecheX86.F2.Prove.F7.ReduceNatBase
+import ConLecheX86.F2.Store.GivenReads
 import ConLecheX86.F2.Prove.F7.WcallK2
 import ConLecheX86.F2.Prove.F7.KFacts
 import ConLecheX86.F2.Prove.F7.KOut
@@ -58,6 +59,11 @@ theorem r_bin {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hnd
         jbe reduce_nat__none
         cmpl $14, %eax
         ja reduce_nat__byte
+        movl %eax, %ecx
+        movl $1, %edx
+        shll %cl, %edx
+        testl %edx, 708(%r14)
+        jne reduce_nat__none
         subl $1, %eax
         movl %ebx, %edi
         movl %eax, %ebx
@@ -146,7 +152,13 @@ theorem r_bin {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hnd
       have hnil : ls = [] := ls_nil_of_zero hok hus hrdx hz0
       clear hz0
       subst hnil
-      have hF := hV x.fe x.x x.σ hrep
+      have hF := (hV x.fe x.x x.σ hrep).1
+      obtain ⟨lr, hnu, hlr_rd, hlr_acc⟩ := (hV x.fe x.x x.σ hrep).2 x.S x.B
+      have hL708 : RdOK (s.regs.r14.toBitVec + 708#64) 4 := by rw [h14']; exact hlr_acc hacc
+      refine ConLecheX86.F2.Store.Given.wpS_rd (h14'.symm ▸ hlr_rd _ _ (by
+        rw [← h14', ← h15']
+        simp only [KCells, StoreCells2]
+        xent)) (fun hd708 => ?_)
       have hrC : (BitVec.setWidth 64 (x.x.img.us.getD (s.regs.rcx.toBitVec.toNat + 2) 0#32)).toNat = cn := by
         rw [hrcx]; exact unit_val hu2c hcn32
       generalize BitVec.setWidth 64 (x.x.img.us.getD (s.regs.rcx.toBitVec.toNat + 2) 0#32) = rC at hrC ⊢
@@ -155,8 +167,10 @@ theorem r_bin {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hnd
       have hF32r : (u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32 < 32 := Nat.mod_lt _ (by decide)
       xrun hk
       ·
-        rename_i hjbe hja
-        simp only [flag_val] at hjbe hja
+        rename_i hbit_z
+        simp only [flag_val] at *
+        have hjbe : (8#32).ult (BitVec.ofNat 32 ((u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32)) = true := by assumption
+        have hja : (14#32).ult (BitVec.ofNat 32 ((u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32) - 8#32) = false := by assumption
         have h9r := fl_ge9 hF32r hjbe
         have h22r := fl_le22 hF32r h9r hja
         have h9 : 9 ≤ (u64At x.x.img.us (cn + 4) >>> 32).toNat % 32 := by rw [← hz64]; exact h9r
@@ -166,9 +180,19 @@ theorem r_bin {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hnd
         have hcode9 : (BitVec.setWidth 64 (BitVec.ofNat 32
             ((u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32) - 9#32)).toNat = op.ctorIdx := by
           rw [flag_code9 hF32r h9r, hopi, hz64]
+        have hu_f : x.fe.base.natUncert.contains op.name = false := by
+          by_cases hop6 : op.ctorIdx < 6
+          · rw [binOp_name_lt6 op hop6]
+            have ht := ConLecheX86.F2.Prove.View.NatUncert.test_bit_lo hnu (bit := op.ctorIdx + 1) (by lia)
+            rw [rn_shl_bit hF32r h9r h22r] at hbit_z
+            have hidx : (u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32 - 8 = op.ctorIdx + 1 := by
+              rw [hz64, hopi]; lia
+            rw [hidx] at hbit_z
+            rw [beq_iff_eq.mpr hbit_z] at ht
+            simpa using ht.symm
+          · exact ConLecheX86.Prove.View.NatUncertOK.contains_false_of_not_mem hnu (binOp_name_ge6 op (by lia))
         have hgo : rnM V K f x x.σ = bTail (K x.fe f x.e) x.fe x.a.d aa bb op x.σ :=
-          rn_b_go hv hv1 hv2 hus hop
-        simp only [flag_val]
+          rn_b_go hv hv1 hv2 hus hop hu_f
         rw [h14', h15']
         xcallK2 (hKB f (Nat.lt_succ_self f)).whnf with (re V x x.x x.σ x.φ (⟨aa, x.a.d⟩ : HD)) (frame := F1)
         case hmem =>
@@ -210,7 +234,7 @@ theorem r_bin {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hnd
           have hH2 : RdOK (s.regs.r14.toBitVec + 8192#64) (4 * x2.hs.length) := by
             rw [h14']; exact hacc2.2.2.2.1
           have hax2' : s2.regs.rax.toBitVec.toNat < x2.img.us.length := by lia
-          have hF2 := hV x.fe x2 σ2 hrep2
+          have hF2 := (hV x.fe x2 σ2 hrep2).1
           obtain ⟨us0', hz70', hl0'⟩ := hF2.2.1
           have h70' : 70 < x2.hs.length := slot70 hok2.wf hz70'
           have hR70 : RdOK (s.regs.r14.toBitVec + 8472#64) 4 := RdOK.within hH2 (by rw [hs_off70]; lia)
@@ -328,6 +352,37 @@ theorem r_bin {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hnd
         simp only [KCells, KnotWords, LimitCell, FuelCell, TowerCell, StoreCells2]
         rw [← hsp24, ht, be_off24_16, be_off24_8, ← h14', ← h15']
         xent
+      ·
+        rename_i hbit_nz _
+        simp only [flag_val] at *
+        have hjbe : (8#32).ult (BitVec.ofNat 32 ((u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32)) = true := by assumption
+        have hja : (14#32).ult (BitVec.ofNat 32 ((u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32) - 8#32) = false := by assumption
+        have h9r := fl_ge9 hF32r hjbe
+        have h22r := fl_le22 hF32r h9r hja
+        have h9 : 9 ≤ (u64At x.x.img.us (cn + 4) >>> 32).toNat % 32 := by rw [← hz64]; exact h9r
+        have h22 : (u64At x.x.img.us (cn + 4) >>> 32).toNat % 32 ≤ 22 := by rw [← hz64]; exact h22r
+        obtain ⟨op, hop, hopi⟩ := op_of_flag hF hcn
+          (j := (u64At x.x.img.us (cn + 4) >>> 32).toNat % 32 - 9) (by lia) (by lia)
+        have hu_t : x.fe.base.natUncert.contains op.name = true := by
+          rw [rn_shl_bit hF32r h9r h22r] at hbit_nz
+          have hidx : (u64At x.x.img.us (rC.toNat + 4) >>> 32).toNat % 32 - 8 = op.ctorIdx + 1 := by
+            rw [hz64, hopi]; lia
+          rw [hidx] at hbit_nz
+          by_cases hop6 : op.ctorIdx < 6
+          · rw [binOp_name_lt6 op hop6]
+            have ht := ConLecheX86.F2.Prove.View.NatUncert.test_bit_lo hnu (bit := op.ctorIdx + 1) (by lia)
+            rw [hbit_nz] at ht
+            simpa using ht.symm
+          · have ht := ConLecheX86.F2.Prove.View.NatUncert.test_bit_hi hnu (bit := op.ctorIdx + 1) (by lia) (by have := ctorIdx_le op; lia)
+            rw [hbit_nz] at ht; exact absurd ht (by decide)
+        xend
+        refine ret_out V K none x.σ x.x x.φ (s := t) rfl h24t ?_ hdf ?_ hkept
+          ⟨rn_b_uncert hv hv1 hv2 hus hop hu_t, rfl, hrep, KGeom.refl _, Store.Ext.refl _, Nat.le_refl _, fun _ _ _ => rfl⟩ hm ?_
+        · exact be_rsp_ret hsp24
+        · exact ⟨rfl, rfl, rfl, h13, h14, h15⟩
+        · simp only [KCells, KnotWords, LimitCell, FuelCell, TowerCell, StoreCells2]
+          rw [← hsp24, ht, be_off24_16, be_off24_8, ← h14', ← h15']
+          xent
   · xrun hk
     have h4b : (BitVec.setWidth 8 (x.x.img.us.getD s.regs.rcx.toBitVec.toNat 0#32) == 4#8) = false := by
       assumption

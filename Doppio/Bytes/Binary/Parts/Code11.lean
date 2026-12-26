@@ -19,79 +19,79 @@ public section
 
 namespace Doppio.Bytes.Binary
 
-theorem code213 : Laid false labels text 82602 ConLecheX86.Text.Version37.fn.inst_lr.seg2 83562 :=
+theorem code213 : Laid false labels text 82632 ConLecheX86.Text.Version37.fn.inst_lr.seg2 83592 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code214 : Laid false labels text 83562 ConLecheX86.Text.Version37.fn.inst_lr.seg3 84305 :=
+theorem code214 : Laid false labels text 83592 ConLecheX86.Text.Version37.fn.inst_lr.seg3 84335 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code215 : Laid false labels text 84305 ConLecheX86.Text.Version37.fn.inst_spine 84396 :=
+theorem code215 : Laid false labels text 84335 ConLecheX86.Text.Version37.fn.inst_spine 84426 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code216 : Laid false labels text 84396 ConLecheX86.Text.Version37.fn.iota_case_at 84490 :=
+theorem code216 : Laid false labels text 84426 ConLecheX86.Text.Version37.fn.iota_case_at 84520 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code217 : Laid false labels text 84490 ConLecheX86.Text.Version37.fn.iota_certs_full 84701 :=
+theorem code217 : Laid false labels text 84520 ConLecheX86.Text.Version37.fn.iota_certs_full 84731 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code218 : Laid false labels text 84701 ConLecheX86.Text.Version37.fn.iota_index_ok 84930 :=
+theorem code218 : Laid false labels text 84731 ConLecheX86.Text.Version37.fn.iota_index_ok 84960 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code219 : Laid false labels text 84930 ConLecheX86.Text.Version37.fn.iota_rec.seg0 85916 :=
+theorem code219 : Laid false labels text 84960 ConLecheX86.Text.Version37.fn.iota_rec.seg0 85946 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code220 : Laid false labels text 85916 ConLecheX86.Text.Version37.fn.iota_rec.seg1 86380 :=
+theorem code220 : Laid false labels text 85946 ConLecheX86.Text.Version37.fn.iota_rec.seg1 86410 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code221 : Laid false labels text 86380 ConLecheX86.Text.Version37.fn.iota_rec_at 86585 :=
+theorem code221 : Laid false labels text 86410 ConLecheX86.Text.Version37.fn.iota_rec_at 86615 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code222 : Laid false labels text 86585 ConLecheX86.Text.Version37.fn.is_prop_type 86661 :=
+theorem code222 : Laid false labels text 86615 ConLecheX86.Text.Version37.fn.is_prop_type 86691 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code223 : Laid false labels text 86661 ConLecheX86.Text.Version37.fn.kr_ctty_get 86667 :=
+theorem code223 : Laid false labels text 86691 ConLecheX86.Text.Version37.fn.kr_ctty_get 86697 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code224 : Laid false labels text 86667 ConLecheX86.Text.Version37.fn.kr_ctty_put 86716 :=
+theorem code224 : Laid false labels text 86697 ConLecheX86.Text.Version37.fn.kr_ctty_put 86746 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code225 : Laid false labels text 86716 ConLecheX86.Text.Version37.fn.kr_ctval_get 86722 :=
+theorem code225 : Laid false labels text 86746 ConLecheX86.Text.Version37.fn.kr_ctval_get 86752 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code226 : Laid false labels text 86722 ConLecheX86.Text.Version37.fn.kr_ctval_put 86771 :=
+theorem code226 : Laid false labels text 86752 ConLecheX86.Text.Version37.fn.kr_ctval_put 86801 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code227 : Laid false labels text 86771 ConLecheX86.Text.Version37.fn.kr_fresh 86809 :=
+theorem code227 : Laid false labels text 86801 ConLecheX86.Text.Version37.fn.kr_fresh 86839 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code228 : Laid false labels text 86809 ConLecheX86.Text.Version37.fn.kr_type_get 86944 :=
+theorem code228 : Laid false labels text 86839 ConLecheX86.Text.Version37.fn.kr_type_get 86974 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code229 : Laid false labels text 86944 ConLecheX86.Text.Version37.fn.kr_type_put 87185 :=
+theorem code229 : Laid false labels text 86974 ConLecheX86.Text.Version37.fn.kr_type_put 87215 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code230 : Laid false labels text 87185 ConLecheX86.Text.Version37.fn.kr_wcore_get 87329 :=
+theorem code230 : Laid false labels text 87215 ConLecheX86.Text.Version37.fn.kr_wcore_get 87359 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code231 : Laid false labels text 87329 ConLecheX86.Text.Version37.fn.kr_wcore_put 87531 :=
+theorem code231 : Laid false labels text 87359 ConLecheX86.Text.Version37.fn.kr_wcore_put 87561 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code232 : Laid false labels text 87531 ConLecheX86.Text.Version37.fn.kr_x_get 87736 :=
+theorem code232 : Laid false labels text 87561 ConLecheX86.Text.Version37.fn.kr_x_get 87766 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code233 : Laid false labels text 87736 ConLecheX86.Text.Version37.fn.kr_x_seen 88210 :=
+theorem code233 : Laid false labels text 87766 ConLecheX86.Text.Version37.fn.kr_x_seen 88240 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code234 : Laid false labels text 88210 ConLecheX86.Text.Version37.fn.kr_far 88404 :=
+theorem code234 : Laid false labels text 88240 ConLecheX86.Text.Version37.fn.kr_far 88434 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code235 : Laid false labels text 88404 ConLecheX86.Text.Version37.fn.kr_x_put 88747 :=
+theorem code235 : Laid false labels text 88434 ConLecheX86.Text.Version37.fn.kr_x_put 88777 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code236 : Laid false labels text 88747 ConLecheX86.Text.Version37.fn.lazy_delta.seg0 89731 :=
+theorem code236 : Laid false labels text 88777 ConLecheX86.Text.Version37.fn.lazy_delta.seg0 89761 :=
   .of_fast binary_wf (by decide +kernel)
 
-theorem code237 : Laid false labels text 89731 ConLecheX86.Text.Version37.fn.lazy_delta.seg1 90725 :=
+theorem code237 : Laid false labels text 89761 ConLecheX86.Text.Version37.fn.lazy_delta.seg1 90755 :=
   .of_fast binary_wf (by decide +kernel)
 
 end Doppio.Bytes.Binary

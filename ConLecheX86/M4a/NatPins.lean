@@ -625,10 +625,16 @@ def boolCtorOkH (V : EnvV) (n : Name) : WM C.CS Bool := do
   | some ci => if ci.cv.lps.isEmpty then isExpr C ci.cv.type (.const boolName []) else pure false
   | none => pure false
 
+/-- Every name in `ns` is found in `V` and (unless equal to `self`) is not marked uncertified in `V.base.natUncert`. -/
+def allFoundCertH (V : EnvV) (self : Name) : List Name → WM C.CS Bool
+  | [] => pure true
+  | n :: ns => do
+    if (← findN C V n).isSome && (n == self || !V.base.natUncert.contains n) then allFoundCertH V self ns else pure false
+
 /-- `natOpGuard env N` (`N` the operation's name). -/
 def natOpGuardH (V : EnvV) (N : Name) : WM C.CS Bool := do
   if ← natLitSupportedH C V then
-    if ← allFoundH C V (natOpDeps N) then
+    if ← allFoundCertH C V N (natOpDeps N) then
       if N = natBeqName || N = natBleName || natDivModNames.contains N then
         if ← boolCtorOkH C V boolTrueName then boolCtorOkH C V boolFalseName else pure false
       else pure true
@@ -698,7 +704,7 @@ where
       let tl ← go rest
       pure ((a', b') :: tl)
 
-def natOpArmH (V : EnvV) (ci : CInfoH) (c : Handle) : WM C.CS Unit := do
+def natOpArmH (V : EnvV) (ci : CInfoH) (c : Handle) : WM C.CS Bool := do
   let N ← nameOf C c
   let V₂ := V.pushOvl ci
   if ← natOpGuardH C V₂ N then
@@ -706,10 +712,10 @@ def natOpArmH (V : EnvV) (ci : CInfoH) (c : Handle) : WM C.CS Unit := do
       match ← findHd C V₂ c with
       | some (.defnInfo _ value' _) =>
         let eqs ← natEqsH C N c value'
-        if ← certifyNatEqsH C V eqs then pure () else exitW .decline
+        certifyNatEqsH C V eqs
       | _ => exitW .exhausted
-    else exitW .decline
-  else exitW .decline
+    else pure false
+  else pure false
 
 /-! ### The `Nat.div`/`Nat.mod` pin (`checkDivModPin` and its parts) -/
 
@@ -945,10 +951,11 @@ def checkReducePinH (V : EnvV) (ci : CInfoH) (c value : Handle) : WM C.CS Unit :
 /-! ### The segments the kind arms call -/
 
 def defnPinsH (pins : List NatOpPinSet) (pst : Pins.PinSt) (inl : Handle × Handle) (V : EnvV) (ci : CInfoH)
-    (c : Handle) : WM C.CS Pins.PinSt := do
+    (c : Handle) : WM C.CS (Bool × Pins.PinSt) := do
   let N ← nameOf C c
-  if natOpNames.contains N then natOpArmH C V ci c
-  if natDivModNames.contains N then checkDivModPinH C pins pst inl V ci c else pure pst
+  let natOk ← if natOpNames.contains N then natOpArmH C V ci c else pure true
+  let pst' ← if natDivModNames.contains N then checkDivModPinH C pins pst inl V ci c else pure pst
+  pure (natOk, pst')
 
 /-- **The pinned segment of the opaque arm** (`checkDeclKind`, `.opaqueDecl`, after `checkOpaqueVal`): the
 compiler-trust pin under `reduceOpNames.contains N`. `value` is the declaration's witness value. -/

@@ -18,8 +18,8 @@ path = "kraken/f354d1e3"
 # The specification: con-leche, whose plain checking function, parser and definition of a model the theorem names.
 [[require]]
 name = "con-leche"
-git = "https://github.com/leanprover/con-leche"
-rev = "e3f386afa3429c9cae6e8f1280710eb23a120683"
+git = "https://github.com/tgenov/con-leche"
+rev = "0e61fce622f8296184e6ce466cfe8f0be562d854"
 
 # The headline theorem, the contract of the system calls, the start code's proof, the bytes of the binary.
 [[lean_lib]]

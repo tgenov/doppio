@@ -329,7 +329,7 @@ abbrev rhoA {V : Tables} (gh : Ghost V) (h' : BitVec 32) : Handle → Handle :=
   rhoAfter gh.rho (valW gh).toNat h'.toNat
 
 def vAfter {V : Tables} (gh : Ghost V) (k0 : Nat) (c : CInfoH) (h' : BitVec 32) : EnvT :=
-  ⟨gh.V.consts.setIfInBounds k0 (c.mapH (rhoA gh h')), gh.V.tables⟩
+  ⟨gh.V.consts.setIfInBounds k0 (c.mapH (rhoA gh h')), gh.V.tables, gh.V.natUncert⟩
 
 def after {V : Tables} (gh : Ghost V) (k0 : Nat) (c : CInfoH) (st' : Store) (img' : StoreImg) (vi' : V.Img)
     (h' : BitVec 32) : Ghost V :=

@@ -187,6 +187,20 @@ theorem ne_get_of_flag {fe : EnvV} {st : Store} {us : List (BitVec 32)} {hs : Li
     (hj : (u64At us (c + 4) >>> 32).toNat % 32 ≠ 24) : c ≠ fe.wk.get .byteArrayGetAsNatName :=
   fun h => hj ((hF.2.2.2.1 c v hc).2.mpr h)
 
+theorem binOp_name_lt6 (op : NatBinOp) (h : op.ctorIdx < 6) :
+    op.name = natOpNames.getD (op.ctorIdx + 1) .anonymous := by
+  cases op <;> simp_all [NatBinOp.name, NatBinOp.ctorIdx, natOpNames]
+
+theorem binOp_name_ge6 (op : NatBinOp) (h : 6 ≤ op.ctorIdx) :
+    op.name ∉ natOpNames := by
+  cases op <;> simp_all [NatBinOp.name, NatBinOp.ctorIdx, natOpNames] <;> decide
+
+theorem rn_shl_bit {f : Nat} (hf : f < 32) (h9 : 9 ≤ f) (h22 : f ≤ 22) :
+    (1#32 <<< ((BitVec.extractLsb' 0 8 (BitVec.setWidth 64 (BitVec.ofNat 32 f - 8#32))).toNat &&& 31)) =
+      (1#32 <<< (f - 8)) := by
+  revert f hf h9 h22
+  decide +kernel
+
 /-! ## The inlined `raw(w)` of the text -/
 
 theorem raw_zero_of_eq {fe : EnvV} {σ σ1 : RState} {us : List (BitVec 32)} {hs : List (BitVec 32)}

@@ -169,17 +169,13 @@ theorem utf8Def_none {st : Store} {V : EnvV} {env : Env} (hV : EnvOKV st V env) 
 
 /-- **`strCertEnvGuard` in the order of the code.** -/
 theorem strGuard_eq (env : Env) : strCertEnvGuard env =
-    (byteArraySupported env && (uint8OfNatTyOk (env.find? uint8OfNatName) && ((env.find? natAddName).isSome &&
+    (byteArraySupported env && (uint8OfNatTyOk (env.find? uint8OfNatName) &&
+      (!(env.isNatUncert natAddName || env.isNatUncert natBleName) && ((env.find? natAddName).isSome &&
       ((env.find? natDivName).isSome && ((env.find? natModName).isSome && ((env.find? natBleName).isSome &&
       ((env.find? eqName).isSome && ((env.find? boolName).isSome && ((env.find? boolTrueName).isSome &&
-      (isValidUTF8TyOk (env.find? byteArrayIsValidUTF8Name) && utf8Def (env.find? listUtf8EncodeName))))))))))) := by
-  have e : strCertEnvGuard env = (((byteLitSupported env &&
-      [natAddName, natDivName, natModName, natBleName, eqName, boolName, boolTrueName].all
-        (fun n => (env.find? n).isSome)) && utf8Def (env.find? listUtf8EncodeName)) &&
-      isValidUTF8TyOk (env.find? byteArrayIsValidUTF8Name)) := rfl
-  rw [e]
-  unfold byteLitSupported byteArraySupported
-  simp only [List.all_cons, List.all_nil, Bool.and_true]
+      (isValidUTF8TyOk (env.find? byteArrayIsValidUTF8Name) && utf8Def (env.find? listUtf8EncodeName)))))))))))) := by
+  unfold strCertEnvGuard byteLitSupported byteArraySupported utf8Def
+  simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.not_or]
   ac_rfl
 
 section StrEnv
@@ -285,14 +281,14 @@ theorem CharOK.ok (h : CharOK env) : (charTyOk (env.find? charName) && charTower
 
 theorem ofListEnv_ok (hw : (C.store s).WF) (hV : EnvOKV (C.store s) V env) {ci : CInfoH} {c : ConstantInfo}
     (hc : (C.store s).decCI ci = some c) (N : Name) :
-    ofListEnvH C V (V.pushOvl ci) N s = .ok (ofListEnvOk env ⟨c :: env.consts, env.tables⟩ N, s) := by
+    ofListEnvH C V (V.pushOvl ci) N s = .ok (ofListEnvOk env ⟨c :: env.consts, env.tables, env.natUncert⟩ N, s) := by
   unfold ofListEnvH
   rw [hV.decode, (ConLecheX86.Link.NatPins.envOKV_pushOvl hw hV hc).decode]
 
 /-- The pushed definition is what its name finds. -/
 theorem find_pushed (hw : (C.store s).WF) (hV : EnvOKV (C.store s) V env) {ci : CInfoH} {c : ConstantInfo}
     (hc : (C.store s).decCI ci = some c) {N : Name} (hn : (C.store s).decodeN ci.cv.name = some N) :
-    (⟨c :: env.consts, env.tables⟩ : Env).find? N = some c := by
+    (⟨c :: env.consts, env.tables, env.natUncert⟩ : Env).find? N = some c := by
   have h := (ConLecheX86.Link.NatPins.envOKV_pushOvl hw hV hc).find ci.cv.name N hn
   rw [DivModPinModel.findV_pushOvl_self, Option.bind_some, hc] at h
   exact h.symm
@@ -311,7 +307,7 @@ theorem ofList_run (hL : CoreLaws C) (hF : LitFlagsSpec C) (hw : (C.store s).WF)
       gateLoopHF2 C V (litFlOf env) (some (cv.name, v)) ofListStmts (some u) ofListFld inl 0 pst pins s2 := by
   have hc := decCI_defn0 (hh := hh) hl hn ht hv
   have hok : ofListEnvOk env ⟨.defnInfo ⟨stringOfListName, [], .forallE listCharTy (.const stringName [])⟩ E hh ::
-      env.consts, env.tables⟩ stringOfListName = true := by
+      env.consts, env.tables, env.natUncert⟩ stringOfListName = true := by
     unfold ofListEnvOk
     rw [hch.ok, find_pushed (ci := .defnInfo cv v hh) hw hV hc hn, htb, hg]
     simp [stringOfListOk]
@@ -335,16 +331,17 @@ theorem charOfNat_run (hF : LitFlagsSpec C) (hw : (C.store s).WF) (hV : EnvOKV (
     (ht : (C.store s).decodeE cv.type = some (.forallE (.const natName []) (.const charName [])))
     (hv : (C.store s).decodeE v = some E) (hch : CharOK env) (hnl : natLitSupported env = true)
     (h1 : (env.find? natBleName).isSome = true) (h2 : (env.find? eqName).isSome = true)
-    (h3 : (env.find? boolName).isSome = true) (h4 : (env.find? boolTrueName).isSome = true) :
+    (h3 : (env.find? boolName).isSome = true) (h4 : (env.find? boolTrueName).isSome = true)
+    (hble : env.isNatUncert natBleName = false) :
     ofListGateHF2 C pins pst inl V (.defnInfo cv v hh) cv.name s =
       gateLoopHF2 C V (litFlOf env) (some (cv.name, v)) charStmts none charFld inl 0 pst pins s := by
   have hc := decCI_defn0 (hh := hh) hl hn ht hv
   have hne : charOfNatName ≠ stringOfListName := by decide
   have hok : ofListEnvOk env ⟨.defnInfo ⟨charOfNatName, [], .forallE (.const natName []) (.const charName [])⟩ E hh ::
-      env.consts, env.tables⟩ charOfNatName = true := by
+      env.consts, env.tables, env.natUncert⟩ charOfNatName = true := by
     unfold ofListEnvOk
     rw [hch.ok, find_pushed (ci := .defnInfo cv v hh) hw hV hc hn]
-    simp [charOfNatOk, charOfNatEnvGuard, hnl, h1, h2, h3, h4, hne]
+    simp [charOfNatOk, charOfNatEnvGuard, hnl, h1, h2, h3, h4, hble, hne]
   unfold ofListGateHF2
   rw [wm_bind_ok (DivModPinModel.nameOf_ok hn), wm_bind_ok (ofListEnv_ok hw hV hc _), hok]
   simp only [↓reduceIte]

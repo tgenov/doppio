@@ -54,7 +54,12 @@ nat_op_certify__fail_idx:
         addq    1080(%r14), %rbx
 nat_op_certify__fail:
         movl    8(%rbx), %eax
-        andb    $-32, 20(%r15,%rax,4)
+        movzbl  20(%r15,%rax,4), %ecx
+        andl    $31, %ecx
+        subl    $8, %ecx
+        movl    $1, %eax
+        shll    %cl, %eax
+        orl     %eax, 708(%r14)
 nat_op_certify__done:
         addq    $72, %rsp
         popq    %r13

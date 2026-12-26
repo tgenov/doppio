@@ -16,7 +16,7 @@ set_option autoImplicit false
 /-- One constant consed onto the overlay: the view denotes the environment with its decode consed. -/
 theorem EnvOKV.pushOvl {st : Store} (hwf : st.WF) {V : EnvV} {env : Env} (h : EnvOKV st V env)
     {c : CInfoH} {cP : ConstantInfo} (hc : st.decCI c = some cP) :
-    EnvOKV st (V.pushOvl c) ⟨cP :: env.consts, env.tables⟩ where
+    EnvOKV st (V.pushOvl c) ⟨cP :: env.consts, env.tables, env.natUncert⟩ where
   decode := by
     have hd := h.decode
     simp only [EnvV.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
@@ -48,7 +48,7 @@ theorem EnvOKV.pushOvl {st : Store} (hwf : st.WF) {V : EnvV} {env : Env} (h : En
 theorem EnvOKV.pushAll {st : Store} (hwf : st.WF) :
     ∀ {L : List CInfoH} {LP : List ConstantInfo} {V : EnvV} {env : Env},
       EnvOKV st V env → L.mapM st.decCI = some LP →
-      EnvOKV st (EnvV.pushAll L V) ⟨LP.reverse ++ env.consts, env.tables⟩
+      EnvOKV st (EnvV.pushAll L V) ⟨LP.reverse ++ env.consts, env.tables, env.natUncert⟩
   | [], LP, V, env, h, hL => by
     simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at hL
     subst hL
@@ -66,13 +66,13 @@ theorem EnvOKV.pushAll {st : Store} (hwf : st.WF) :
 tables (con-leche's tables are newest first). -/
 theorem EnvOKV.pushTable {st : Store} {V : EnvV} {env : Env} (h : EnvOKV st V env)
     {t : ProjTableH} {tP : ProjTable} (ht : st.decPT t = some tP) :
-    EnvOKV st (V.pushTable t) ⟨env.consts, tP :: env.tables⟩ where
+    EnvOKV st (V.pushTable t) ⟨env.consts, tP :: env.tables, env.natUncert⟩ where
   decode := by
     have hd := h.decode
     simp only [EnvV.decode, EnvT.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq] at hd ⊢
     obtain ⟨envb, ⟨cs, hcs, ts, hts, rfl⟩, os, hos, rfl⟩ := hd
-    refine ⟨⟨cs.reverse, (ts ++ [tP]).reverse⟩, ⟨cs, hcs, ts ++ [tP], ?_, rfl⟩, os, hos, ?_⟩
+    refine ⟨⟨cs.reverse, (ts ++ [tP]).reverse, V.base.natUncert⟩, ⟨cs, hcs, ts ++ [tP], ?_, rfl⟩, os, hos, ?_⟩
     · simp only [EnvV.pushTable, Array.toList_push, List.mapM_append, hts, List.mapM_cons, ht,
         List.mapM_nil, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
     · simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
@@ -88,7 +88,7 @@ theorem EnvOKV.pushTable {st : Store} {V : EnvV} {env : Env} (h : EnvOKV st V en
 theorem EnvOKV.pushTables {st : Store} :
     ∀ {Q : List ProjTableH} {QP : List ProjTable} {V : EnvV} {env : Env},
       EnvOKV st V env → Q.mapM st.decPT = some QP →
-      EnvOKV st (EnvV.pushTables Q V) ⟨env.consts, QP.reverse ++ env.tables⟩
+      EnvOKV st (EnvV.pushTables Q V) ⟨env.consts, QP.reverse ++ env.tables, env.natUncert⟩
   | [], QP, V, env, h, hQ => by
     simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at hQ
     subst hQ

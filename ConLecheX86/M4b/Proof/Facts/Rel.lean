@@ -343,7 +343,7 @@ end EnvRelS
 theorem _root_.ConLecheX86.Link.Ind.EnvRel.push {P env : Env} {fe : EnvV} {st : Store} {ci : CInfoH}
     {c : ConstantInfo} (h : EnvRel P env fe st) (hwf : st.WF)
     (hci : st.decCI ci = some c) (hfresh : P.find? c.name = none) :
-    EnvRel P ⟨c :: env.consts, env.tables⟩ (fe.push ci) st := by
+    EnvRel P ⟨c :: env.consts, env.tables, env.natUncert⟩ (fe.push ci) st := by
   exact EnvAux.envRel_push h hwf hci hfresh
 
 /-! ## The recognisers' readers -/

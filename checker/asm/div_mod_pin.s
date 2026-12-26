@@ -12,7 +12,7 @@ div_mod_pin:
         movl    %edi, %ebx
         callq   nat_op_guard
         testl   %eax, %eax
-        je      div_mod_pin__fail_idx
+        je      cl_decline
         movl    12(%rdx), %r13d
         addq    %r14, %r13
         movl    4(%rdx), %eax
@@ -27,21 +27,21 @@ div_mod_pin:
         movl    8192(%r14), %edi
         callq   env_find
         testq   %rax, %rax
-        je      div_mod_pin__fail
+        je      cl_decline
         movl    8364(%r14), %edi
         xorl    %esi, %esi
         movl    8516(%r14), %edx
         xorl    %ecx, %ecx
         callq   nat_shape
         testl   %eax, %eax
-        je      div_mod_pin__fail
+        je      cl_decline
         movl    8368(%r14), %edi
         xorl    %esi, %esi
         movl    8516(%r14), %edx
         xorl    %ecx, %ecx
         callq   nat_shape
         testl   %eax, %eax
-        je      div_mod_pin__fail
+        je      cl_decline
         movl    (%r13), %eax
         cmpl    $3, %eax
         ja      cl_exhausted
@@ -92,7 +92,7 @@ div_mod_pin__variant:
         movq    96(%rsp), %rdi
         callq   pn_variant
         testq   %rax, %rax
-        je      div_mod_pin__fail
+        je      cl_decline
         addq    80(%rsp), %rax
         movq    %rax, %rbp
         movq    8(%rbp), %rax
@@ -167,14 +167,6 @@ div_mod_pin__len:
         movl    88(%rsp), %eax
         cmpl    92(%rsp), %eax
         jne     div_mod_pin__next
-        jmp     div_mod_pin__done
-div_mod_pin__fail_idx:
-        shlq    $5, %rbx
-        addq    1080(%r14), %rbx
-div_mod_pin__fail:
-        movl    8(%rbx), %eax
-        andb    $-32, 20(%r15,%rax,4)
-div_mod_pin__done:
         addq    $104, %rsp
         popq    %r13
         popq    %r12

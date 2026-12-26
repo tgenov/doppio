@@ -76,8 +76,18 @@ theorem r_entry : (cuts x R ra t).Region ((strEnvA A).Outcome 0 x R ra t) .entry
     X86WP.tgt_label hw1 hl1 hw2 rfl rfl rfl rfl ?_
   clear hd' ha' hw1 hl1 hw2 hl2
   intro s2 g2 hr2 hg2 hlo2 hf2 hV2
+  have hL708 : RdOK (s.regs.r14.toBitVec + 708#64) 4 := by
+    rw [h14t]; exact (X86WP.RdOK.of_wr hA.2.1).sub 708 4 (by decide)
+  refine rd_lit708 hP hlo2 hA.1 (S := x.S) (B := x.B) (d := x.d) (σ := x.σ) (g := g2) (by xent) h14t
+    (fun lr hnu hdL => ?_)
   refine rd_slotN hP hlo2 hA.1 (S := x.S) (B := x.B) (d := x.d) (σ := x.σ) (g := g2) (by xent) h14t 28 8304 (by decide)
     (by decide) hG.nAdd (fun w hw1 hl1 ha hd => ?_)
+  have hnuEnv : (A.fv x.σ g2).base.natUncert = env.natUncert := by
+    have hdV := hV2.decode
+    simp only [EnvV.decode, EnvT.decode, Option.bind_eq_bind, Option.bind_eq_some_iff,
+      Option.pure_def, Option.some.injEq] at hdV
+    obtain ⟨_, ⟨_, _, _, _, rfl⟩, _, _, rfl⟩ := hdV
+    rfl
   xrun hk
   rotate_left
   · have hf : strCertEnvGuard env = false := by
@@ -85,7 +95,30 @@ theorem r_entry : (cuts x R ra t).Region ((strEnvA A).Outcome 0 x R ra t) .entry
     xcut (.out none g2)
     · exact ⟨rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, (A.grows_trans hg1 hg2), liftC_of (strEnv_none hV0 hf), rfl⟩
     · exact hm
-  have hb2 := (u8OfNat_tyIs _).trans (resZ_true hr2 (by assumption))
+  rename_i h2t
+  refine X86WP.wpS_test (X86WP.RdM.mem X86WP.AddrEq.base_disp hdL hL708) X86WP.OpRdM.imm ?_
+  xrun hk
+  rotate_left
+  · have hu66 : (ConLecheX86.F2.Prove.View.NatUncert.lrHi32 lr &&& 66#32 == 0#32) = false := by assumption
+    have hf66 : (!(env.isNatUncert natAddName || env.isNatUncert natBleName)) = false := by
+      have ht := ConLecheX86.F2.Prove.View.NatUncert.test66_iff hnu
+      rw [hnuEnv] at ht
+      simp only [Env.isNatUncert]
+      rw [← ht, hu66]
+    have hf : strCertEnvGuard env = false := by
+      rw [strGuard_eq, hf66]; simp only [Bool.false_and, Bool.and_false]
+    xcut (.out none g2)
+    · exact ⟨rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, (A.grows_trans hg1 hg2), liftC_of (strEnv_none hV0 hf), rfl⟩
+    · exact hm
+  have hu66 : (ConLecheX86.F2.Prove.View.NatUncert.lrHi32 lr &&& 66#32 == 0#32) = true := by
+    simp only [ConLecheX86.F2.Prove.View.NatUncert.lrHi32, beq_iff_eq]; assumption
+  have hb2 := (u8OfNat_tyIs _).trans (resZ_true hr2 h2t)
+  have hb2u : (!(env.isNatUncert natAddName || env.isNatUncert natBleName)) = true := by
+    have ht := ConLecheX86.F2.Prove.View.NatUncert.test66_iff hnu
+    rw [hnuEnv] at ht
+    simp only [Env.isNatUncert]
+    rw [← ht, hu66]
+  clear hdL hL708 hnu hnuEnv hu66 h2t
   refine g_find hFL (Fr ra s.regs.rsp.toBitVec) (by xent) hst rfl rfl rfl rfl h14t h15t hlo2 (by lia) hA hV2 hF
     X86WP.tgt_label hw1 hl1 rfl ?_
   clear hd ha hw1 hl1
@@ -238,7 +271,7 @@ theorem r_entry : (cuts x R ra t).Region ((strEnvA A).Outcome 0 x R ra t) .entry
       obtain ⟨cv, v, hh, rfl⟩ := ConLecheX86.Prove.Env.ckOf_eq_defn.mp h2
       have hvv := hvl cv v hh rfl
       have hg : strCertEnvGuard env = true := by
-        rw [strGuard_eq, hb1, hb2, hb3, hb4, hb5, hb6, hb7, hb8, hb9, hb10, hu, decide_eq_true ⟨h2, h0⟩]; rfl
+        rw [strGuard_eq, hb1, hb2, hb2u, hb3, hb4, hb5, hb6, hb7, hb8, hb9, hb10, hu, decide_eq_true ⟨h2, h0⟩]; rfl
       rw [show A.fv x.σ g10 = A.fv x.σ x.g from (hf10.trans (hf9.trans (hf8.trans (hf7.trans (hf6.trans (hf5.trans (hf4.trans (hf3.trans (hf2.trans hf1)))))))))] at hfd
       have hdv : ((stOR A x.σ).decodeE v).isSome := by
         obtain ⟨c', hc'⟩ := Option.isSome_iff_exists.mp (findV_decCI_isSome hV0 hfd)

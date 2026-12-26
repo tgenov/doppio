@@ -1,4 +1,5 @@
 import ConLecheX86.F2.Prove.F7.ByteLitC
+import ConLecheX86.F2.Prove.View.NatUncertLemmas
 import ConLecheX86.F2.Prove.F7.Whnf
 import ConLecheX86.F2.Prove.F7.OffCycle
 import Kraken.X64.Parser
@@ -72,6 +73,11 @@ reduce_nat__two:
   jbe reduce_nat__none
   cmpl $14, %eax
   ja reduce_nat__byte
+  movl %eax, %ecx
+  movl $1, %edx
+  shll %cl, %edx
+  testl %edx, 708(%r14)
+  jne reduce_nat__none
   subl $1, %eax
   movl %ebx, %edi
   movl %eax, %ebx
@@ -224,8 +230,14 @@ def RnFacts (fe : EnvV) (st : Store) (us : List (BitVec 32)) (hs : List (BitVec 
     ((u64At us (c + 4) >>> 32).toNat % 32 = 23 ↔ c = fe.wk.get .byteArraySizeName) ∧
     ((u64At us (c + 4) >>> 32).toNat % 32 = 24 ↔ c = fe.wk.get .byteArrayGetAsNatName)) ∧
   (hs.getD 101 0).toNat = fe.wk.get .byteArraySizeName ∧ 101 < hs.length
-/-- **The view gives them at every image that stands for a model state.** -/
-def RnView : Prop := ∀ (fe : EnvV) (x : KImg V) (σ : RState), KRep V fe x σ → RnFacts fe σ.store x.img.us x.hs
+/-- **The view gives them at every image that stands for a model state**, plus the `NatUncertOK` bitmask at `708(%r14)`. -/
+def RnView : Prop := ∀ (fe : EnvV) (x : KImg V) (σ : RState), KRep V fe x σ →
+  RnFacts fe σ.store x.img.us x.hs ∧
+  ∀ (S B : BitVec 64), ∃ lr : BitVec 64,
+    ConLecheX86.Prove.View.NatUncertOK fe.base lr ∧
+    (∀ (P F : SepProp), (P ⊢ KCells V S B x ∗ F) →
+      MemRd (Satisfies P) (S + 708#64) .W32 (ConLecheX86.F2.Prove.View.NatUncert.lrHi32 lr)) ∧
+    (KAcc V S B x → RdOK (S + 708#64) 4)
 
 variable (K : EnvV → Nat → Bool → KnotH)
 

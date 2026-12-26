@@ -35,8 +35,8 @@ theorem rn_byte_flags_whole (M : LMap) {L2 : Lim2} (L : ConLecheX86.F2.Prove.Vie
   rw [e]
   exact ⟨hf.2.2.2.2.1.symm.trans beq_iff_eq, hf.2.2.2.2.2.symm.trans beq_iff_eq⟩
 
-/-- **`RnView` at the whole view over the map**, from the H-slot conjuncts: the others are `rn_flags_whole` and
-`rn_byte_flags_whole`. -/
+/-- **`RnView` at the whole view over the map**, from the H-slot conjuncts: the others are `rn_flags_whole`,
+`rn_byte_flags_whole`, and the `708(%r14)` `NatUncertOK` bitmask from `KeptMore.lit`. -/
 theorem rnView_whole (M : LMap) {L2 : Lim2} (L : ConLecheX86.F2.Prove.View.WholeLaws L2)
     (hslots : ∀ (fe : EnvV) (x : ConLecheX86.F2.Prove.F7.KImg (ConLecheX86.F2.Prove.View.WholeM.wholeKView M L)) (σ : RState),
       ConLecheX86.F2.Prove.F7.KRep (ConLecheX86.F2.Prove.View.WholeM.wholeKView M L) fe x σ →
@@ -44,9 +44,20 @@ theorem rnView_whole (M : LMap) {L2 : Lim2} (L : ConLecheX86.F2.Prove.View.Whole
         (∃ us0, σ.store.node? (x.hs.getD 70 0).toNat =
             some (.e (.const (fe.wk.get .natZeroName) us0)) ∧ σ.store.node? us0 = some (.ls [])) ∧
         (x.hs.getD 101 0).toNat = fe.wk.get .byteArraySizeName ∧ 101 < x.hs.length) :
-    ConLecheX86.F2.Prove.F7.ReduceNat.RnView (ConLecheX86.F2.Prove.View.WholeM.wholeKView M L) :=
-  fun fe x σ h => ⟨(hslots fe x σ h).1, (hslots fe x σ h).2.1, rn_flags_whole M L fe x σ h,
-    rn_byte_flags_whole M L fe x σ h, (hslots fe x σ h).2.2⟩
+    ConLecheX86.F2.Prove.F7.ReduceNat.RnView (ConLecheX86.F2.Prove.View.WholeM.wholeKView M L) := by
+  intro fe x σ h
+  refine ⟨⟨(hslots fe x σ h).1, (hslots fe x σ h).2.1, rn_flags_whole M L fe x σ h,
+    rn_byte_flags_whole M L fe x σ h, (hslots fe x σ h).2.2⟩, ?_⟩
+  intro S B
+  refine ⟨x.kept.lr, h.2.2.2.2.2.lit.1.2.2, ?_, ?_⟩
+  · intro P F hP
+    exact ConLecheX86.F2.Prove.View.NatUncert.lit_rd708 (by
+      refine Entails.trans hP ?_
+      simp only [ConLecheX86.F2.Prove.F7.KCells, ConLecheX86.F2.Prove.View.WholeM.wholeKView,
+        ConLecheX86.F2.Prove.View.WholeM.keptCellsW, ConLecheX86.Prove.Store.LitCell]
+      xent)
+  · intro hacc
+    exact (X86WP.RdOK.of_wr hacc.1.1).sub 708 4 (by decide)
 
 /-- **The H-slot conjuncts of `RnFacts` at the whole view over the map**: slot 5 is `Nat.succ`'s name, slot 70 the
 node of `Nat.zero` with no levels, slot 101 `ByteArray.size`'s name. The H part of the view is `hOKW`, as at the full view. -/

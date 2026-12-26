@@ -26,7 +26,7 @@ theorem keptMore_entry {fe : EnvV} {k : KeptW} {σ : RState} {env : Env}
       σ.store.node? k.bf.toNat = some (.e (.const (fe.wk.get .boolFalseName) nil)))
     (hdecl : ∀ h, σ.store.declOf h = 0)
     (hnat : σ.store.natRes = false) (hstr : σ.store.strRes = (false, false))
-    (hlr : k.lr.toNat % 2 ^ 8 = 0)
+    (hlr : k.lr.toNat % 2 ^ 8 = 0) (hnu : NatUncertOK fe.base k.lr)
     (hctx : σ.store.ctx = []) (hok : EnvOK σ.store fe.base env) (hwk : WkOK σ.store fe.wk)
     (hres : ConLecheX86.Model.Store.ResOK env σ.store)
     (hmem : ConLecheX86.F2.Prove.Kept.MemoTable.KeptTblOK fe σ k.mem)
@@ -52,7 +52,7 @@ theorem keptMore_entry {fe : EnvV} {k : KeptW} {σ : RState} {env : Env}
   maxNat := hmax
   limbLen := hlsp
   bools := hbools
-  lit := lit_entry hdecl hnat hstr hlr
+  lit := lit_entry hdecl hnat hstr hlr hnu
   res := RBase.of_envOK hctx hok hwk hres
   lrHi := by lia
   llive := LocLive.of_empty hloc

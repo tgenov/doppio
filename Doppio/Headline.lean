@@ -18,7 +18,7 @@ namespace Doppio
 /-- **The binary answers 0 only for a file that has a model and that con-leche's plain checking function accepts.** (The names in the statement are written in full, from the
 root, so that no other declaration can take their place.) -/
 theorem sound.{w} (h64 : _root_.System.Platform.numBits = 64) :
-    _root_.Doppio.Soundness.{w} _root_.Doppio.binary 0x925887fd62b9985cc012228a5b1ea0855f500032adc92d7b20696e7e7432f35b :=
+    _root_.Doppio.Soundness.{w} _root_.Doppio.binary 0x60999d53fa0c130bedc0835938b72053cd82d0a5ef7860059c0061156b8c1765 :=
   binaryLayer.soundness_of_own binary_sha256 h64 ConLecheX86.Check.Final.version37_two_step_own
 
 end Doppio

@@ -229,7 +229,7 @@ theorem r_app {k : Nat} (hk : XInfixAt codePL k) (npl f : Nat) (x : KArgs (ConLe
             vh)).toNat + 2) 0#32)).toNat = c := by
           rw [hbpv]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hc32
         obtain ⟨-, hc6, -⟩ := ConLecheX86.F2.Prove.F7.ReduceNat.name_facts hok hnd
-        have hF := hRn x.fe x1 x.σ hrep
+        have hF := (hRn x.fe x1 x.σ hrep).1
         have hF32 := @id ((u64At x1.img.us (c + 4) >>> 32).toNat % 32 < 32) (Nat.mod_lt _ (by decide))
         xrun hk
         ·

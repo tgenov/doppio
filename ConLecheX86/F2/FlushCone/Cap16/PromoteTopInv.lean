@@ -158,6 +158,7 @@ structure Inv {V : Tables2} (x : PromoArgs2 V) (gh : Ghost V)
   c5_eq : ∀ (k o : Nat), x.e.off[k]? = some o →
     ConLecheX86.Prove.Env.c5Of gh.e.ews o = ConLecheX86.Prove.Env.c5Of x.e.ews o
   cache : F2.Flush.Promote.CacheZero2 gh.st gh.img.us x.P
+  natUncert : gh.V.natUncert = x.fe.base.natUncert
 
 theorem Inv.keep_below {V : Tables2} {x : PromoArgs2 V} {gh : Ghost V}
     {cur : (Handle → Handle) → CInfoH → CInfoH} {hsCur : CInfoH → List Handle}

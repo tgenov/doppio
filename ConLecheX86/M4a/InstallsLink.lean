@@ -80,7 +80,7 @@ theorem installsH_spec {wk : Wk} {P : Env} (L : List CInfoH) : ∀ {st : Store} 
     st.WF → EnvOK st E Pc → WkOK st wk → st.ResOK P → st.ResOK Pc →
     L.mapM st.decCI = some Ld → (∀ c ∈ Ld, Pc.find? c.name = none) → (Ld.map (·.name)).Nodup →
     st.MetaOnly (installsH st E wk L).1 ∧ (installsH st E wk L).1.ResOK P ∧
-      EnvOK (installsH st E wk L).1 (installsH st E wk L).2 ⟨Ld.reverse ++ Pc.consts, Pc.tables⟩ := by
+      EnvOK (installsH st E wk L).1 (installsH st E wk L).2 ⟨Ld.reverse ++ Pc.consts, Pc.tables, Pc.natUncert⟩ := by
   induction L with
   | nil =>
     intro st E Pc Ld _ hok _ hres _ hL _ _
@@ -118,7 +118,7 @@ theorem installsH_spec {wk : Wk} {P : Env} (L : List CInfoH) : ∀ {st : Store} 
 /-- **Appending decoded tables** to the table: con-leche's `pushDelta` of them (newest first). -/
 theorem EnvOK.addTables {st : Store} {E : EnvT} {env : Env} {Q : List ProjTableH}
     {Qd : List ProjTable} (h : EnvOK st E env) (hQ : Q.mapM st.decPT = some Qd) :
-    EnvOK st { E with tables := E.tables ++ Q.toArray } ⟨env.consts, Qd.reverse ++ env.tables⟩ := by
+    EnvOK st { E with tables := E.tables ++ Q.toArray } ⟨env.consts, Qd.reverse ++ env.tables, env.natUncert⟩ := by
   have hd := h.decode
   simp only [EnvT.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
     Option.some.injEq] at hd
@@ -153,9 +153,8 @@ theorem installHs_finish (hC : CoreSpec C KOK) {σ σ' σ₂ : DS C} {c4 : C.CS}
   | nil =>
     simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at hL
     subst hL
-    have hp := (Kept.kind_pushes_fresh hpure).1
-    simp only [Env.pushDelta, Env.mk.injEq] at hp
-    obtain ⟨hpc, hpt⟩ := hp
+    have ⟨hpc, hpt⟩ := (Kept.kind_pushes_fresh hpure).1
+    simp only [Env.pushDelta] at hpc hpt
     have hc0 : declConstants d = [] := by
       have := List.append_cancel_right hpc
       simpa using this.symm

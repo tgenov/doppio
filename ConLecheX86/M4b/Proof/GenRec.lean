@@ -4602,15 +4602,15 @@ theorem EnvOKV.mono_kok_grB' {st : Store} {s' : σ} {fe : EnvV} {env : Env} (h :
 /-- The rule-less recursors consed onto an extension of the prefix, each fresh in the prefix, keep
 the extension (`Kept.EnvExtT` across a cons of a fresh constant). -/
 theorem EnvExt.cons_grB' {P env : Env} (h : Kept.EnvExtT P env) {c : ConstantInfo}
-    (hc : P.find? c.name = none) : Kept.EnvExtT P ⟨c :: env.consts, env.tables⟩ := by
-  refine ⟨fun n ci hf => ?_, fun T hT => ?_, h.facts⟩
+    (hc : P.find? c.name = none) : Kept.EnvExtT P ⟨c :: env.consts, env.tables, env.natUncert⟩ := by
+  refine ⟨fun n ci hf => ?_, fun T hT => ?_, h.facts, h.natUncert⟩
   · have h1 := h.find n ci hf
     rw [Env.find?_cons]
     split
     · next heq => rw [heq, hf] at hc; exact nomatch hc
     · exact h1
   · have hne : ¬ c.name = T := fun heq => by rw [heq] at hc; rw [hc] at hT; exact nomatch hT
-    have hfT : Env.find? ⟨c :: env.consts, env.tables⟩ T = env.find? T := by
+    have hfT : Env.find? ⟨c :: env.consts, env.tables, env.natUncert⟩ T = env.find? T := by
       rw [Env.find?_cons, if_neg hne]
     rw [← h.table T hT]
     unfold Env.findTable?
@@ -7611,7 +7611,7 @@ theorem classFeR_pop_flags (p : Ind.BlockShape) (cvGs : List CValH)
 theorem IFEnvOK.pushStored_grB' {env : Env} {fe : EnvV} {s : σ} {ci : CInfoH} {c : ConstantInfo}
     (hst : StateOK s) (hie : IFEnvOK env fe s)
     (hci : Store.decCI (IndCtx.store s) ci = some c) :
-    IFEnvOK ⟨c :: env.consts, env.tables⟩ (fe.push ci) s := by
+    IFEnvOK ⟨c :: env.consts, env.tables, env.natUncert⟩ (fe.push ci) s := by
   obtain ⟨hv, hkok⟩ := hie
   refine ⟨?_, hkok⟩
   have hwf := hst.wf
@@ -7645,7 +7645,7 @@ theorem IFEnvOK.pushStored_grB' {env : Env} {fe : EnvV} {s : σ} {ci : CInfoH} {
       exact hc0
 
 theorem TablesStored.cons_grB' {env : Env} (h : TablesStored env) (c : ConstantInfo) :
-    TablesStored ⟨c :: env.consts, env.tables⟩ := by
+    TablesStored ⟨c :: env.consts, env.tables, env.natUncert⟩ := by
   intro pt hpt
   have h0 := h pt hpt
   rw [Env.find?_cons]

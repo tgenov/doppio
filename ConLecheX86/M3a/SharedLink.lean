@@ -714,7 +714,7 @@ theorem decPT_inv {st : Store} {t : ProjTableH} {TT : ProjTable} (h : st.decPT t
 theorem envOKV_decode_parts {st : Store} {V : EnvV} {env : Env} (hV : EnvOKV st V env) :
     ∃ cs ts os, V.base.consts.toList.mapM st.decCI = some cs ∧
       V.base.tables.toList.mapM st.decPT = some ts ∧ V.ovl.mapM st.decCI = some os ∧
-      env = ⟨os ++ cs.reverse, ts.reverse⟩ := by
+      env = ⟨os ++ cs.reverse, ts.reverse, V.base.natUncert⟩ := by
   have hd := hV.decode
   unfold EnvV.decode EnvT.decode at hd
   cases h1 : V.base.consts.toList.mapM st.decCI <;> cases h2 : V.base.tables.toList.mapM st.decPT <;>
@@ -767,7 +767,7 @@ theorem findTableV_spec {st : Store} (hwf : st.WF) {V : EnvV} {env : Env} (hV : 
     obtain ⟨TT, hfind, hdec⟩ := find?_mapM hpq (mapM_reverse_some hts) h
     refine ⟨TT, ?_, hdec⟩
     unfold Env.findTable?
-    have hfe' : ((⟨os ++ cs.reverse, ts.reverse⟩ : Env).find? TN).isSome = true := hfe
+    have hfe' : ((⟨os ++ cs.reverse, ts.reverse, V.base.natUncert⟩ : Env).find? TN).isSome = true := hfe
     simp only [hfe', ↓reduceIte]
     exact hfind
   · exact absurd h (by simp)
@@ -944,7 +944,7 @@ theorem findTableV_none {st : Store} (hwf : st.WF) {V : EnvV} {env : Env} (hV : 
       (beq_decodeN hwf (decPT_inv hab).1 hT).symm
     have hn := find?_mapM_none hpq (mapM_reverse_some hts) h
     unfold Env.findTable?
-    have hfe' : ((⟨os ++ cs.reverse, ts.reverse⟩ : Env).find? TN).isSome = true := hfe
+    have hfe' : ((⟨os ++ cs.reverse, ts.reverse, V.base.natUncert⟩ : Env).find? TN).isSome = true := hfe
     simp only [hfe', ↓reduceIte]
     exact hn
   · rename_i hfv

@@ -61,7 +61,7 @@ def listArgs {V : Tables2} (x : PromoArgs2 V) (gh : Ghost V) (off : Nat) : ListA
     eb := gh.e.eb, off := off }
 
 def vSet {V : Tables2} (gh : Ghost V) (k0 : Nat) (c : CInfoH) : EnvT :=
-  ⟨gh.V.consts.setIfInBounds k0 c, gh.V.tables⟩
+  ⟨gh.V.consts.setIfInBounds k0 c, gh.V.tables, gh.V.natUncert⟩
 
 /-- The renaming after the list at `off`, promoted to `hs'`. -/
 abbrev rhoL {V : Tables2} (gh : Ghost V) (off : Nat) (hs' : List (BitVec 32)) : Handle → Handle :=

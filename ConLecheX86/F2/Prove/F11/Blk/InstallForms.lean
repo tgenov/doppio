@@ -110,6 +110,7 @@ structure InstBridge (W : ConLecheX86.F2.Prove.F7.KView) where
       (EnvV.ofT (ConLecheX86.Prove.Env.Block.envAfter wk σ.store E L Q) wk)
       { img with us := ConLecheX86.F2.Prove.Env.Block.nwFold ews img.us offs } e' →
     ConLecheX86.Prove.Env.Block.LitView (ConLecheX86.Prove.Env.Block.instAll wk L (σ.store, E)).1 lr →
+    (∀ i, 32 ≤ i → i < 64 → lr.getLsbD i = (lit k).getLsbD i) →
     let st' := (ConLecheX86.Prove.Env.Block.instAll wk L (σ.store, E)).1
     let img' := { img with us := ConLecheX86.F2.Prove.Env.Block.nwFold ews img.us offs }
     let fe' := EnvV.ofT (ConLecheX86.Prove.Env.Block.envAfter wk σ.store E L Q) wk

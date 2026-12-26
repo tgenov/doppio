@@ -272,7 +272,7 @@ theorem keptMore_initAt {M : LMap} {fe : EnvV} {k : ConLecheX86.F2.Prove.View.Ke
       st.node? k.bf.toNat = some (.e (.const (fe.wk.get .boolFalseName) nil)))
     (hdecl : ∀ h, st.declOf h = 0)
     (hnat : st.natRes = false) (hstr : st.strRes = (false, false))
-    (hlr : k.lr.toNat % 2 ^ 8 = 0)
+    (hlr : k.lr.toNat % 2 ^ 8 = 0) (hnu : ConLecheX86.Prove.View.NatUncertOK fe.base k.lr)
     (hctx : st.ctx = []) (hok : EnvOK st fe.base env) (hwk : WkOK st fe.wk)
     (hres : ConLecheX86.Model.Store.ResOK env st)
     (hmz : k.mem.ws = List.replicate k.mem.ws.length 0) (hmz2 : k.mem.ws2 = List.replicate k.mem.ws2.length 0)
@@ -282,7 +282,7 @@ theorem keptMore_initAt {M : LMap} {fe : EnvV} {k : ConLecheX86.F2.Prove.View.Ke
     ConLecheX86.F2.Prove.View.KeptMore fe k (initAt M st inl) :=
   ConLecheX86.F2.Prove.View.keptMore_entry (env := env) (fun e sl key => initAt_memos e sl key) (fun p => by simp only [RState.getW, RState.xGet, ConLecheX86.Model.FormSets.look_empty, initAt, ConLecheX86.Prove.View.empty_xrec]; rfl)
     (fun u => initAt_lsimp u) (fun h => initAt_constTy h) (fun h => initAt_constVal h)
-    initAt_noRule hwb hlsp initAt_maxNatSize hbools hdecl hnat hstr hlr hctx hok hwk hres
+    initAt_noRule hwb hlsp initAt_maxNatSize hbools hdecl hnat hstr hlr hnu hctx hok hwk hres
     ⟨⟨ConLecheX86.F2.Prove.Kept.MemoTable.TblOK.replicate hmz hmz2 hmz3 hmg, by
       rw [hmz2]
       exact ConLecheX86.F2.Prove.Kept.MemoTable.LrInv.zero _ _⟩, by
@@ -350,7 +350,8 @@ theorem wholeRep_entry_of_store {M : LMap} {L : Nat} (hR : ConLecheX86.F2.Prove.
     hllg hlle hlLen hlwrap hlgen hlws hbl hbf hb0 hrw hqw hal hall halbv
     hlg1 hlg2 hlim1 hlim2 hal1 hal2 hw1 hw2' (by rw [hmf]; exact ConLecheX86.Hand.Kept.FrHome.entry_rel hhb) (by rw [hmf]; rfl) (by rw [hmf]; rfl)
     (ConLecheX86.F2.Prove.View.WholeM.keptMore_ofOld (ConLecheX86.Model.Layout.C_LIMB / 8)
-      (keptMore_initAt (env := env) hwfit List.length_replicate hbools hdecl hnat hstr rfl hctx hok hwk hres hmz hmz2 hmz3 hmg hmf hpb hab hxsz)
+      (keptMore_initAt (env := env) hwfit List.length_replicate hbools hdecl hnat hstr rfl
+        ConLecheX86.Prove.View.NatUncertOK.empty hctx hok hwk hres hmz hmz2 hmz3 hmg hmf hpb hab hxsz)
       hlsp)
 
 end ConLecheX86.F2.Compose.FrPostM

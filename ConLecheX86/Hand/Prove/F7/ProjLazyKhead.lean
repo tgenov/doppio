@@ -51,7 +51,7 @@ theorem r_khead {k : Nat} (hk : XInfixAt codePL k) (npl f : Nat) (x : KArgs (Con
   have hrN : (BitVec.setWidth 64 (g.x1.img.us.getD (s.regs.rdi.toBitVec.toNat + 2) 0#32)).toNat = kk := by
     rw [hdi]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hk32
   obtain ⟨-, hkk6, -⟩ := ConLecheX86.F2.Prove.F7.ReduceNat.name_facts hok hnd
-  have hF := hRn x.fe g.x1 g.σ1 hrep
+  have hF := (hRn x.fe g.x1 g.σ1 hrep).1
   have hwk5 : (g.x1.hs.getD 5 0).toNat = x.fe.wk.get .natSuccName := hF.1
   obtain ⟨us0, hz70, hl0⟩ := hF.2.1
   have h70 : 70 < g.x1.hs.length := ConLecheX86.Prove.F7.ReduceNat.slot70 hok.wf hz70

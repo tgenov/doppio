@@ -141,7 +141,8 @@ theorem name_inv {V : Tables2} (hP : ∀ {st : Store} {img : StoreImg2} {vi : V.
       tlam_lg := hgr'.tabs.2.2.2.1.trans hinv.tlam_lg, tpi_lg := hgr'.tabs.2.2.2.2.2.trans hinv.tpi_lg,
       floor := hgr'.keep.1.trans hinv.floor, older := hgr'.keep.2.trans hinv.older,
       tab_below := ?_, tab_cur := ?_, tab_ren := ?_,
-      cache := ConLecheX86.F2.Prove.Cap16.TopValue.cz_old hinv.wf hinv.imgok hgr' hinv.cache }
+      cache := ConLecheX86.F2.Prove.Cap16.TopValue.cz_old hinv.wf hinv.imgok hgr' hinv.cache,
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hstep k c'' u hc'' hu (hinv.renamed_below k c'' o hc'' ho'' hlt u hu)
@@ -201,7 +202,7 @@ abbrev rhoT {V : Tables2} (gh : Ghost V) (h' : BitVec 32) : Handle → Handle :=
 def gType {V : Tables2} (gh : Ghost V) (k0 : Nat) (c : CInfoH) (st' : Store) (img' : StoreImg2) (vi' : V.Img)
     (h' : BitVec 32) : Ghost V :=
   { st := st', img := img', vi := vi', e := gh.e.setHalves (ConLecheX86.Prove.Cap16.TopCrec.loJ gh.i 2) [h'],
-    V := ⟨gh.V.consts.setIfInBounds k0 (ConLecheX86.Prove.Cap16.TopCrec.rowT (rhoT gh h') c), gh.V.tables⟩, rho := rhoT gh h', i := gh.i, sc := gh.sc }
+    V := ⟨gh.V.consts.setIfInBounds k0 (ConLecheX86.Prove.Cap16.TopCrec.rowT (rhoT gh h') c), gh.V.tables, gh.V.natUncert⟩, rho := rhoT gh h', i := gh.i, sc := gh.sc }
 
 theorem type_word {V : Tables2} {x : PromoArgs2 V} {gh : Ghost V} (hinv : AtName x gh) {k0 : Nat} {c : CInfoH}
     (hc : x.fe.base.consts[k0]? = some c) (ho : x.e.off[k0]? = some gh.i) :
@@ -398,7 +399,8 @@ theorem type_inv {V : Tables2} (hP : ∀ {st : Store} {img : StoreImg2} {vi : V.
       fire_at_cur := ?_, fire_cur := ?_, tab_below := ?_, tab_cur := ?_, tab_above := ?_,
       tab_ren := ?_, packed := hpw.packed hinv.packed,
       grows := hinv.grows.trans hpw.grows, c5_eq := ?_,
-      cache := ConLecheX86.F2.Prove.Cap16.TopValue.cz_carry hinv.wf hinv.imgok hgr' hok'.wf (ConLecheX86.F2.Prove.Cap16.TopValue.cz_keepsW hpw).1 hinv.cache hcz' }
+      cache := ConLecheX86.F2.Prove.Cap16.TopValue.cz_carry hinv.wf hinv.imgok hgr' hok'.wf (ConLecheX86.F2.Prove.Cap16.TopValue.cz_keepsW hpw).1 hinv.cache hcz',
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hstep k c'' u hc'' hu (hinv.renamed_below k c'' o hc'' ho'' hlt u hu)

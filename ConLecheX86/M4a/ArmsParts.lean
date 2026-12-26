@@ -220,14 +220,14 @@ theorem propM_link (hC : CoreSpec C KOK) {P : Env} {σ σ' : DS C} {cv : CValH} 
 
 theorem checkDefnVal_ok {env : Env} {v : ConstantVal} {e : Expr} {hint : ReducibilityHint}
     (hf : ValueFacts env v e) :
-    checkDefnVal (pureOps .verified) env v e hint = .ok ⟨.defnInfo v e hint :: env.consts, env.tables⟩ := by
+    checkDefnVal (pureOps .verified) env v e hint = .ok ⟨.defnInfo v e hint :: env.consts, env.tables, env.natUncert⟩ := by
   obtain ⟨hcl, hfv, hlp, hresT, vt, hinf, hdq⟩ := hf
   have hres := constsResolve_of_resolves hresT
   simp only [checkDefnVal, hcl, hfv, hlp, hres, hinf]
   simp [hdq, bind, Except.bind, pure, Except.pure]
 
 theorem checkOpaqueVal_ok {env : Env} {v : ConstantVal} {e : Expr} (hf : ValueFacts env v e) :
-    checkOpaqueVal (pureOps .verified) env v e = .ok ⟨.axiomInfo v :: env.consts, env.tables⟩ := by
+    checkOpaqueVal (pureOps .verified) env v e = .ok ⟨.axiomInfo v :: env.consts, env.tables, env.natUncert⟩ := by
   obtain ⟨hcl, hfv, hlp, hresT, vt, hinf, hdq⟩ := hf
   have hres := constsResolve_of_resolves hresT
   simp only [checkOpaqueVal, hcl, hfv, hlp, hres, hinf]
@@ -235,7 +235,7 @@ theorem checkOpaqueVal_ok {env : Env} {v : ConstantVal} {e : Expr} (hf : ValueFa
 
 theorem checkThmVal_ok {env : Env} {v : ConstantVal} {e : Expr} (hp : PropFacts env v)
     (hf : ValueFacts env v e) :
-    checkThmVal (pureOps .verified) env v e = .ok ⟨.thmInfo v :: env.consts, env.tables⟩ := by
+    checkThmVal (pureOps .verified) env v e = .ok ⟨.thmInfo v :: env.consts, env.tables, env.natUncert⟩ := by
   obtain ⟨s, u, hinfT, hens, hiso⟩ := hp
   obtain ⟨hcl, hfv, hlp, hresT, vt, hinf, hdq⟩ := hf
   have hres := constsResolve_of_resolves hresT

@@ -18,10 +18,10 @@ noncomputable def guardM (C : CoreI) (V : EnvV) (ci : CInfoH) (N : Name) (c : Ha
   if g then natOpStoredOkHF2 C (V.pushOvl ci) N c else pure false
 
 def GuardSpec (C : CoreI) (T : Tables2) : Prop :=
-  ∀ (x : ConLecheX86.F2.Prove.F9.PinsC.QX T) (a : NOGArgs) (s : C.CS) (N : Name), C.store s = x.st →
+  ∀ (x : ConLecheX86.F2.Prove.F9.PinsC.QX T) (a : NOGArgs) (s : C.CS) (N : Name) (b : Bool), C.store s = x.st →
     ConLecheX86.F2.Prove.F9.PinsC.QRep x →
     (∃ ent, x.st.nodes[a.cv.name]? = some ent) → (∃ ent, x.st.nodes[a.cv.type]? = some ent) →
-    x.st.decodeN a.cv.name = some N → ConLecheX86.F2.Prove.F9.PinsC.natOpGuardM x a = some true →
-    guardM C x.V (.defnInfo a.cv a.v a.hh) N a.cv.name s = .ok (true, s)
+    x.st.decodeN a.cv.name = some N → ConLecheX86.F2.Prove.F9.PinsC.natOpGuardM x a = some b →
+    guardM C x.V (.defnInfo a.cv a.v a.hh) N a.cv.name s = .ok (b, s)
 
 end ConLecheX86.F2.Prove.F9.PinsC.NatOpCertify

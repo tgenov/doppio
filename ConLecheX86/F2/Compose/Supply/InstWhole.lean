@@ -71,11 +71,13 @@ theorem lit_install {st : Store} {E : EnvT} {wk : Wk} {img img2 : StoreImg2} {e 
       unfold ConLecheX86.Prove.Env.Block.instStep
       simp only [hln, ↓reduceIte]
     obtain ⟨h0, h1⟩ := ConLecheX86.Prove.F7.LitOk.litResOK_iff.mp hres
-    refine ⟨⟨h0.trans ?_, h1.trans ?_⟩, hres⟩
+    refine ⟨⟨h0.trans ?_, h1.trans ?_, ?_⟩, hres⟩
     · rw [hst2]
       exact ConLecheX86.Prove.View.natLitH_eq_found (fe := EnvV.ofT (E.pushConst st c).2 wk) _ rfl rfl
     · rw [hst2]
       exact ConLecheX86.Prove.View.litFlagsH_eq_found (fe := EnvV.ofT (E.pushConst st c).2 wk) _ rfl rfl
+    · exact (ConLecheX86.F2.Prove.Env.LitRes.natUncertOK_litWord lr img2.us hs c.cv.name hlit.1.2.2).of_natUncert
+        (by unfold ConLecheX86.Prove.Env.Block.instStep; simp [hln, EnvV.ofT, EnvT.pushConst])
   ·
     have hL : litNameH wk c.cv.name = false := by
       cases h : litNameH wk c.cv.name with

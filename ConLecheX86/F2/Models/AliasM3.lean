@@ -52,7 +52,8 @@ def reduceNatHMk (k : KnotH) (fe : EnvV) (depth : Nat) (e : H) : RM (Option H) :
       | .const c us =>
         if !(← levelsNilQH us) then pure none else
         match natBinOpOfH? fe c with
-        | some op => do
+        | some op =>
+          if fe.base.natUncert.contains op.name then pure none else do
           let w₁ ← k.whnf depth a
           match ← rawNatLitH? fe w₁ with
           | some n₁ => do
@@ -206,56 +207,78 @@ theorem reduceNatHMk_spec (hk : KnotSpec P env fe eager k) {d : Nat} {e : H} {E 
           · rename_i op hop
             have hCop := ofName_some hop
             subst hCop
-            refine Runs.bind (hk.whnf_runs hs hA hwA) fun w₁ s₁ _ hs₁ hx₁ ⟨W₁, hW₁, hwW₁, hwhnf₁⟩ => ?_
-            refine Runs.bind (runs_of_step (rawNatLitH?_spec hs₁ hW₁)) fun o₁ s₂ _ hs₂ hx₂ ho₁ => ?_
-            have hwhnf₁' : (R eager env).whnf d A = .ok W₁ := hwhnf₁
-            cases o₁ with
-            | none =>
-              refine Runs.pure' hs₂ ⟨none, ?_, rfl⟩
-              rw [rn_bin, ite_eq_left (name_disj op), hwhnf₁']
-              simp only [bind, Except.bind]
-              rw [← rawNatLitC_eq, ← ho₁]; rfl
-            | some n₁ =>
-              have hB₂ := decodeE_ext (hx₁.trans hx₂) hB
-              refine Runs.bind (hk.whnf_runs hs₂ hB₂ hwB) fun w₂ s₃ _ hs₃ hx₃ ⟨W₂, hW₂, hwW₂, hwhnf₂⟩ => ?_
-              refine Runs.bind (runs_of_step (rawNatLitH?_spec hs₃ hW₂)) fun o₂ s₄ _ hs₄ hx₄ ho₂ => ?_
-              have hwhnf₂' : (R eager env).whnf d B = .ok W₂ := hwhnf₂
-              cases o₂ with
+            have hnu : fe.base.natUncert = env.natUncert := by
+              have hd := hs.toKOK.view.decode
+              simp only [EnvV.decode, EnvT.decode, Option.bind_eq_bind, Option.bind_eq_some_iff,
+                Option.pure_def, Option.some.injEq] at hd
+              obtain ⟨_, ⟨_, _, _, _, rfl⟩, _, _, rfl⟩ := hd
+              rfl
+            cases huc : fe.base.natUncert.contains op.name with
+            | true =>
+              simp only [↓reduceIte]
+              refine Runs.pure' hs ⟨none, ?_, rfl⟩
+              have huE : env.isNatUncert op.name = true := by rw [Env.isNatUncert, ← hnu]; exact huc
+              have hnb : op.name ≠ byteArrayGetAsNatName := by cases op <;> decide
+              rw [rn_bin]; simp [huE, hnb]; rfl
+            | false =>
+              simp only [Bool.false_eq_true, ↓reduceIte]
+              have huE : env.isNatUncert op.name = false := by rw [Env.isNatUncert, ← hnu]; exact huc
+              have hcond : (op.name = natAddName ∨ op.name = natSubName ∨ op.name = natMulName ∨
+                  op.name = natPowName ∨ op.name = natBeqName ∨ op.name = natBleName ∨
+                  op.name = natDivName ∨ op.name = natModName ∨ op.name = natGcdName ∨
+                  op.name = natLandName ∨ op.name = natLorName ∨ op.name = natXorName ∨
+                  op.name = natShiftLeftName ∨ op.name = natShiftRightName) ∧ !env.isNatUncert op.name :=
+                ⟨name_disj op, by simp [huE]⟩
+              refine Runs.bind (hk.whnf_runs hs hA hwA) fun w₁ s₁ _ hs₁ hx₁ ⟨W₁, hW₁, hwW₁, hwhnf₁⟩ => ?_
+              refine Runs.bind (runs_of_step (rawNatLitH?_spec hs₁ hW₁)) fun o₁ s₂ _ hs₂ hx₂ ho₁ => ?_
+              have hwhnf₁' : (R eager env).whnf d A = .ok W₁ := hwhnf₁
+              cases o₁ with
               | none =>
-                refine Runs.pure' hs₄ ⟨none, ?_, rfl⟩
-                rw [rn_bin, ite_eq_left (name_disj op), hwhnf₁']
+                refine Runs.pure' hs₂ ⟨none, ?_, rfl⟩
+                rw [rn_bin, ite_eq_left hcond, hwhnf₁']
                 simp only [bind, Except.bind]
-                rw [← rawNatLitC_eq, ← ho₁]
-                simp only
-                rw [hwhnf₂']
-                simp only
-                rw [← rawNatLitC_eq, ← ho₂]; rfl
-              | some n₂ =>
-                have hpure : reduceNat (R eager env) env d (.app (.app (.const op.name []) A) B) =
-                    .ok (some (op.result n₁ n₂)) := by
-                  rw [rn_bin, ite_eq_left (name_disj op), hwhnf₁']
+                rw [← rawNatLitC_eq, ← ho₁]; rfl
+              | some n₁ =>
+                have hB₂ := decodeE_ext (hx₁.trans hx₂) hB
+                refine Runs.bind (hk.whnf_runs hs₂ hB₂ hwB) fun w₂ s₃ _ hs₃ hx₃ ⟨W₂, hW₂, hwW₂, hwhnf₂⟩ => ?_
+                refine Runs.bind (runs_of_step (rawNatLitH?_spec hs₃ hW₂)) fun o₂ s₄ _ hs₄ hx₄ ho₂ => ?_
+                have hwhnf₂' : (R eager env).whnf d B = .ok W₂ := hwhnf₂
+                cases o₂ with
+                | none =>
+                  refine Runs.pure' hs₄ ⟨none, ?_, rfl⟩
+                  rw [rn_bin, ite_eq_left hcond, hwhnf₁']
                   simp only [bind, Except.bind]
                   rw [← rawNatLitC_eq, ← ho₁]
                   simp only
                   rw [hwhnf₂']
                   simp only
-                  rw [← rawNatLitC_eq, ← ho₂]
-                  simp only [natOpResult_name]; rfl
-                refine bind_det (maxNat_run s₄) ?_
-                split
-                · exact Runs.failE'
-                · split
-                  · rename_i x hx
-                    split
-                    · exact failE_bind
-                    · refine Runs.bind (mkNatLitSel_runs _ x hs₄) fun r s₅ _ hs₅ hx₅ hr => ?_
-                      refine Runs.pure' hs₅ ⟨_, hpure, ⟨_, hr, by rw [nbv_inl hx], ws_lit⟩⟩
-                  · rename_i t ht
-                    refine Runs.bind (lsNil_runs hs₄) fun l s₅ _ hs₅ hx₅ hl => ?_
-                    have hn := hs₅.view.wk (if t then .boolTrueName else .boolFalseName)
-                    refine Runs.bind (mkConst_runs hs₅ hn hl) fun r s₆ _ hs₆ hx₆ hr => ?_
-                    refine Runs.pure' hs₆ ⟨_, hpure, ⟨_, hr, ?_, ws_const⟩⟩
-                    rw [nbv_inr ht]; cases t <;> rfl
+                  rw [← rawNatLitC_eq, ← ho₂]; rfl
+                | some n₂ =>
+                  have hpure : reduceNat (R eager env) env d (.app (.app (.const op.name []) A) B) =
+                      .ok (some (op.result n₁ n₂)) := by
+                    rw [rn_bin, ite_eq_left hcond, hwhnf₁']
+                    simp only [bind, Except.bind]
+                    rw [← rawNatLitC_eq, ← ho₁]
+                    simp only
+                    rw [hwhnf₂']
+                    simp only
+                    rw [← rawNatLitC_eq, ← ho₂]
+                    simp only [natOpResult_name]; rfl
+                  refine bind_det (maxNat_run s₄) ?_
+                  split
+                  · exact Runs.failE'
+                  · split
+                    · rename_i x hx
+                      split
+                      · exact failE_bind
+                      · refine Runs.bind (mkNatLitSel_runs _ x hs₄) fun r s₅ _ hs₅ hx₅ hr => ?_
+                        refine Runs.pure' hs₅ ⟨_, hpure, ⟨_, hr, by rw [nbv_inl hx], ws_lit⟩⟩
+                    · rename_i t ht
+                      refine Runs.bind (lsNil_runs hs₄) fun l s₅ _ hs₅ hx₅ hl => ?_
+                      have hn := hs₅.view.wk (if t then .boolTrueName else .boolFalseName)
+                      refine Runs.bind (mkConst_runs hs₅ hn hl) fun r s₆ _ hs₆ hx₆ hr => ?_
+                      refine Runs.pure' hs₆ ⟨_, hpure, ⟨_, hr, ?_, ws_const⟩⟩
+                      rw [nbv_inr ht]; cases t <;> rfl
           · rename_i hop
             exact runs_of_step (reduceByteH_spec hk hs he hw (fun B' h => by cases h)
               (fun op A' B' h => absurd (Expr.const.inj (Expr.app.inj (Expr.app.inj h).1).1).1 (ofName_none hop op)))

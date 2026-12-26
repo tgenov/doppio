@@ -76,8 +76,8 @@ theorem defnM_extTopR {L2 : Lim2} {mkB : EnvV → Bodies}
     (hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (mkB fe) knotFuel false))
     (hW : ∀ (fe : EnvV) (d : Nat) (i p : Handle),
       KExtKeep ((mkB fe).inferW false (knotHF2 L2 fe (mkB fe) knotFuel false) d i p))
-    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit},
-      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (u, σ') → ExtTop σ.store σ'.store)
+    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool},
+      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (b, σ') → ExtTop σ.store σ'.store)
     (hD : ∀ {pins : List NatOpPinSet} {pst : Pins.PinSt} {inl : Handle × Handle} {wk : Wk} {V : EnvV}
       {ci : CInfoH} {σ : RState} {p : Pins.PinSt} {σ' : RState},
       (KWB L2 mkB).divModPinH pins pst inl wk V ci σ = .ok (p, σ') → ExtTop σ.store σ'.store)
@@ -111,7 +111,19 @@ theorem defnM_extTopR {L2 : Lim2} {mkB : EnvV → Bodies}
             next σ6 h6 =>
               have e3 : ExtTop σ2.core.store σ3.core.store := by
                 split at h3
-                · exact liftC_extTop (fun _ _ _ hc => hN hc) h3
+                · unfold natOpStep at h3
+                  cases hl : liftC (CWB L2 mkB) ((KWB L2 mkB).natOpArmH σ2.wk (EnvV.ofT σ2.env σ2.wk) (.defnInfo cv v hint)) σ2 with
+                  | error _ => rw [hl] at h3; cases h3
+                  | ok r =>
+                    rw [hl] at h3
+                    rcases r with ⟨ok, σ3'⟩
+                    cases ok with
+                    | true => cases h3; exact liftC_extTop (fun _ _ _ hc => hN hc) hl
+                    | false =>
+                      dsimp only at h3
+                      cases hd : ((CWB L2 mkB).store σ3'.core).decodeN cv.name with
+                      | none => rw [hd] at h3; cases h3
+                      | some N => rw [hd] at h3; cases h3; dsimp only; exact liftC_extTop (fun _ _ _ hc => hN hc) hl
                 · cases h3; exact ExtTop.refl _
               have e4 : ExtTop σ3.core.store σ4.core.store := by
                 split at h4
@@ -203,8 +215,8 @@ theorem armsBelow_ofR {L2 : Lim2} {mkB : EnvV → Bodies}
     (hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (mkB fe) knotFuel false))
     (hW : ∀ (fe : EnvV) (d : Nat) (i p : Handle),
       KExtKeep ((mkB fe).inferW false (knotHF2 L2 fe (mkB fe) knotFuel false) d i p))
-    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit},
-      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (u, σ') → ExtTop σ.store σ'.store)
+    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool},
+      (KWB L2 mkB).natOpArmH wk V ci σ = .ok (b, σ') → ExtTop σ.store σ'.store)
     (hD : ∀ {pins : List NatOpPinSet} {pst : Pins.PinSt} {inl : Handle × Handle} {wk : Wk} {V : EnvV}
       {ci : CInfoH} {σ : RState} {p : Pins.PinSt} {σ' : RState},
       (KWB L2 mkB).divModPinH pins pst inl wk V ci σ = .ok (p, σ') → ExtTop σ.store σ'.store)

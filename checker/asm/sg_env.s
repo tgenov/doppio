@@ -15,6 +15,8 @@ sg_str_env:
         callq   nat_shape
         testl   %eax, %eax
         je      sg_str_env__no
+        testl   $66, 708(%r14)
+        jne     sg_str_env__no
         movl    8304(%r14), %edi
         callq   env_find
         testq   %rax, %rax

@@ -1,5 +1,6 @@
 import ConLecheX86.F2.Prove.Env.LitRes
 import ConLecheX86.F2.Prove.Env.View
+import ConLecheX86.Prove.View.LitBasisDef
 import ConLecheX86.F2.Gen.OpenIf
 
 open Kraken.X64
@@ -37,5 +38,25 @@ theorem litWord_hi (lr : BitVec 64) (us : List (BitVec 32)) (hs : List (BitVec 3
   split
   · rw [putW_litByte_hi]; exact litByte_lt us hs
   · exact h
+
+/-- `env_lit_res` only writes byte 0 (`W8` at offset 0), so all bits `≥ 8` (including `708(%r14)`)
+are unchanged. -/
+theorem litWord_getLsbD_hi (lr : BitVec 64) (us : List (BitVec 32)) (hs : List (BitVec 32)) (n : Nat)
+    {i : Nat} (hi : 8 ≤ i) (hi64 : i < 64) :
+    (litWord lr us hs n).getLsbD i = lr.getLsbD i := by
+  unfold litWord
+  split
+  · have e := fld_putW_above lr (o := 0) (w := .W8) (BitVec.ofNat 8 (litByte us hs)) (by decide)
+      (lo := i) (k := 1) (by show 0 * 8 + 8 ≤ i; lia)
+    unfold fld at e
+    rw [← BitVec.testBit_toNat, ← BitVec.testBit_toNat,
+      Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
+    simpa using congrArg (fun x => decide (x = 1)) e
+  · rfl
+
+theorem natUncertOK_litWord {E : ConLecheX86.Model.EnvT} (lr : BitVec 64) (us : List (BitVec 32))
+    (hs : List (BitVec 32)) (n : Nat) (h : ConLecheX86.Prove.View.NatUncertOK E lr) :
+    ConLecheX86.Prove.View.NatUncertOK E (litWord lr us hs n) :=
+  h.of_upper fun i h1 h2 => litWord_getLsbD_hi lr us hs n (by lia) (by lia)
 
 end ConLecheX86.F2.Prove.Env.LitRes

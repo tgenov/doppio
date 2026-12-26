@@ -1238,6 +1238,7 @@ theorem keep_step {fe fe₁ : EnvV} {σ σ₁ : RState} (hs : OneStep fe σ fe�
       rw [Array.getElem?_push_lt hi, Array.getElem?_eq_getElem hi]
   | view hb => exact ⟨Incl.refl _, fun _ _ _ => rfl, fun i _ => by rw [hb]⟩
   | tables Q => exact ⟨Incl.refl _, fun _ _ _ => rfl, fun _ _ => rfl⟩
+  | markNatUncert _ => exact ⟨Incl.refl _, fun _ _ _ => rfl, fun _ _ => rfl⟩
   | emptyLoc => exact Keep.refl _ _
   | bumpLgen => exact Keep.refl _ _
   | ctx G => exact ⟨fun _ _ he => he, fun _ _ _ => rfl, fun _ _ => rfl⟩

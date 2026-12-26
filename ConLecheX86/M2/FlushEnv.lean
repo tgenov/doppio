@@ -59,7 +59,7 @@ open ConLeche ConLeche.Verify ConLecheX86.Model ConLecheX86.Model.Store ConLeche
            bodies := t.bodies.map ρ }
 
 @[expose] def _root_.ConLecheX86.Model.EnvT.mapH (ρ : Handle → Handle) (E : EnvT) : EnvT :=
-  ⟨E.consts.map (CInfoH.mapH ρ), E.tables.map (ProjTableH.mapH ρ)⟩
+  ⟨E.consts.map (CInfoH.mapH ρ), E.tables.map (ProjTableH.mapH ρ), E.natUncert⟩
 
 /-! ## Renaming with equal decodes -/
 

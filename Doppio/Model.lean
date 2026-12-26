@@ -61,7 +61,7 @@ theorem recordsStored_of_checkDeclsPure {pins : List NatOpPinSet} {ds : List Dec
   obtain ⟨d, hd, hc⟩ := mem_constantsOf.1 hc
   obtain ⟨ci, hci, hst⟩ := records_stored (run.blockRead d hd) c hc
   have hmem : ci ∈ env.consts := by
-    rw [run.env]
+    rw [run.env.1]
     exact (Driver.mem_streamEnv_consts ds _).2 (.inl ⟨d, hd, hci⟩)
   have hn : c.name = ci.name := (congrArg ConstantVal.name hst.1).symm
   exact ⟨ci, hn ▸ Driver.find?_of_nodup hnd hmem, hst, fun _ _ _ _ _ _ => run.reads d hd ci hci⟩

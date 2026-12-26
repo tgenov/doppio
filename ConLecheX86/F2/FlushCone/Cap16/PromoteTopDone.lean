@@ -164,7 +164,7 @@ theorem view_eq {V : Tables2} {x : PromoArgs2 V} {gh : Ghost V} (hR0 : EnvRep x.
       simp only [if_pos hcond, Option.map_some]
       exact congrArg some hT
     · simp only [if_neg hcond, Option.map_none]
-  exact envT_ext hc' ht'
+  exact envT_ext hc' ht' hinv.natUncert
 
 theorem done_key {V : Tables2} {x : PromoArgs2 V} {gh : Ghost V}
     (hinv : Inv x gh (fun _ c => c) (fun _ => [])) (hi : gh.i = x.e.et)

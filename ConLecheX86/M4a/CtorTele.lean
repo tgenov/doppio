@@ -52,20 +52,23 @@ theorem CtorTele.free {env : Env} (h : CtorTele env) {n : Name} (hn : env.find? 
   intro k cv nP nF hk
   rcases h k cv nP nF n hk with ⟨-, _, _, -, -, -, h1, -⟩ | ⟨_, h1, -⟩ <;> rw [hn] at h1 <;> exact nomatch h1
 
-theorem find_cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} (n : Name) :
-    Env.find? ⟨c :: env.consts, ts⟩ n = if (c.name == n) = true then some c else env.find? n := by
+theorem find_cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} {us : List Name} (n : Name) :
+    Env.find? ⟨c :: env.consts, ts, us⟩ n = if (c.name == n) = true then some c else env.find? n := by
   simp only [Env.find?, List.find?_cons]
   split <;> simp_all
 
 /-- One constructor's fact behind one more constant, whose name is not its family's. -/
-theorem CtorTeleAt.cons {env : Env} {cv : ConstantVal} {n : Nat} {T : Name} {c : ConstantInfo} {ts : List ProjTable} (h : CtorTeleAt env cv n T)
-    (hc : c.name ≠ T) : CtorTeleAt ⟨c :: env.consts, ts⟩ cv n T := by
-  obtain ⟨h0, cvT, caps, bs, body, us, h1, h2⟩ := h
-  exact ⟨h0, cvT, caps, bs, body, us, by rw [find_cons, ite_eq_right (by simpa using hc)]; exact h1, h2⟩
+theorem CtorTeleAt.cons {env : Env} {cv : ConstantVal} {n : Nat} {T : Name} {c : ConstantInfo}
+    {ts : List ProjTable} {us : List Name} (h : CtorTeleAt env cv n T)
+    (hc : c.name ≠ T) : CtorTeleAt ⟨c :: env.consts, ts, us⟩ cv n T := by
+  obtain ⟨h0, cvT, caps, bs, body, us', h1, h2⟩ := h
+  exact ⟨h0, cvT, caps, bs, body, us', by rw [find_cons, ite_eq_right (by simpa using hc)]; exact h1, h2⟩
 
 /-- **One more constant**: its name is the family of no constructor stored before, and if it is a constructor, it has the fact. -/
-theorem CtorTele.cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} (h : CtorTele env) (hT : FamilyFree env c.name)
-    (hc : ∀ cv nP nF T, c = .ctorInfo cv nP nF T → c.name ≠ T ∧ CtorTeleAt env cv (nP + nF) T) : CtorTele ⟨c :: env.consts, ts⟩ := by
+theorem CtorTele.cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} {us : List Name}
+    (h : CtorTele env) (hT : FamilyFree env c.name)
+    (hc : ∀ cv nP nF T, c = .ctorInfo cv nP nF T → c.name ≠ T ∧ CtorTeleAt env cv (nP + nF) T) :
+    CtorTele ⟨c :: env.consts, ts, us⟩ := by
   intro k cv nP nF T hk
   rw [find_cons] at hk
   split at hk
@@ -77,8 +80,9 @@ theorem CtorTele.cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} (h : 
     · exact .inr ⟨ci, by rw [find_cons, ite_eq_right (by simpa using hne)]; exact h1, h2⟩
 
 /-- A constant that is no constructor of the name's leaves it no constructor's family. -/
-theorem FamilyFree.cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} {n : Name} (h : FamilyFree env n)
-    (hc : ∀ cv nP nF, c ≠ .ctorInfo cv nP nF n) : FamilyFree ⟨c :: env.consts, ts⟩ n := by
+theorem FamilyFree.cons {env : Env} {c : ConstantInfo} {ts : List ProjTable} {us : List Name}
+    {n : Name} (h : FamilyFree env n)
+    (hc : ∀ cv nP nF, c ≠ .ctorInfo cv nP nF n) : FamilyFree ⟨c :: env.consts, ts, us⟩ n := by
   intro k cv nP nF hk
   rw [find_cons] at hk
   split at hk

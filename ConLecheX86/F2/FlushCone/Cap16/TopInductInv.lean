@@ -218,7 +218,8 @@ theorem induct_inv {V : Tables2} (hP : ∀ {st : Store} {img : StoreImg2} {vi : 
       fire_at_cur := ?_, fire_cur := ?_, tab_below := ?_, tab_cur := ?_, tab_above := ?_,
       tab_ren := ?_, packed := hpw.packed hinv.packed,
       grows := hinv.grows.trans hpw.grows, c5_eq := ?_,
-      cache := GoLeafArms.cz_trans hinv.wf hinv.imgok hgr' hok'.wf hK hinv.cache hcz' }
+      cache := GoLeafArms.cz_trans hinv.wf hinv.imgok hgr' hok'.wf hK hinv.cache hcz',
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hstep k c'' u hc'' hu (hinv.renamed_below k c'' o hc'' ho'' hlt u hu)

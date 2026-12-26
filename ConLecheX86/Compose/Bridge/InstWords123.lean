@@ -144,7 +144,7 @@ theorem flags_of_lit {st : Store} {fe : EnvV} {lr : BitVec 64} (h : LitBasisWk s
     st.natRes = foundBaseWk st fe natWk ∧
       st.strRes = (foundBaseWk st fe (natWk ++ byteWk ++ strWk), foundBaseWk st fe (natWk ++ byteWk)) :=
   have h2 := ConLecheX86.Prove.F7.LitOk.litResOK_iff.mp h.2
-  ⟨h2.1.symm.trans h.1.1, h2.2.symm.trans h.1.2⟩
+  ⟨h2.1.symm.trans h.1.1, h2.2.symm.trans h.1.2.1⟩
 
 /-! ## The literal basis after the installs (residue 3) -/
 

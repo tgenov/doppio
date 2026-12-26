@@ -19,8 +19,8 @@ local notation "KW" => ConLecheX86.Compose.Tier.theColdM3
 
 /-- The structural Nat operation's pin extends the store. -/
 def NatOpKeep : Prop :=
-  ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit},
-    ConLecheX86.Compose.Tier.theColdM3.natOpArmH wk V ci σ = .ok (u, σ') → ExtTop σ.store σ'.store
+  ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool},
+    ConLecheX86.Compose.Tier.theColdM3.natOpArmH wk V ci σ = .ok (b, σ') → ExtTop σ.store σ'.store
 
 /-- The check of a certified byte array operation extends the store (`byteOpArmH_extTop`). -/
 def ByteOpKeep : Prop :=
@@ -169,7 +169,17 @@ theorem defnM_extTop (hN : NatOpKeep) (hB : ByteOpKeep) (hD : DivModKeep) (hO : 
             next σ6 h6 =>
               have e3 : ExtTop σ2.core.store σ3.core.store := by
                 split at h3
-                · exact liftC_extTop (fun _ _ _ hc => hN hc) h3
+                · unfold natOpStep at h3
+                  rcases h3' : liftC CW ((KW).natOpArmH _ _ _) σ2 with e | ⟨b, σ'⟩
+                  · rw [h3'] at h3; cases h3
+                  · rw [h3'] at h3
+                    have hx := liftC_extTop (fun _ _ _ hc => hN hc) h3'
+                    cases b
+                    · dsimp only at h3
+                      cases hd : ((CW).store σ'.core).decodeN cv.name with
+                      | none => rw [hd] at h3; cases h3
+                      | some N => rw [hd] at h3; cases h3; exact hx
+                    · cases h3; exact hx
                 · cases h3; exact ExtTop.refl _
               have e4 : ExtTop σ3.core.store σ4.core.store := by
                 split at h4

@@ -852,7 +852,15 @@ theorem cext_boolCtorOkH (V : EnvV) (n : Name) : CExt C (NatPins.boolCtorOkH C V
 theorem cext_natOpGuardH (V : EnvV) (N : Name) : CExt C (NatPins.natOpGuardH C V N) := by
   refine cext_bind (cext_natLitSupportedH hC V) (fun b1 => ?_)
   split
-  · refine cext_bind (cext_allFoundH hC V _) (fun b2 => ?_)
+  · refine cext_bind (by
+      induction natOpDeps N with
+      | nil => exact cext_pure _
+      | cons d ds ih =>
+        simp only [NatPins.allFoundCertH]
+        refine cext_bind (cext_findN hC V d) (fun o => ?_)
+        split
+        · exact ih
+        · exact cext_pure _) (fun b2 => ?_)
     split
     · split
       · refine cext_bind (cext_boolCtorOkH hC V _) (fun b3 => ?_)
@@ -943,13 +951,10 @@ theorem cext_natOpArmH (V : EnvV) (ci : CInfoH) (c : Handle) :
     · refine cext_bind (cext_of_cread (cread_findHd _ c)) (fun o => ?_)
       split
       · refine cext_bind (cext_natEqsH hC N c _) (fun eqs => ?_)
-        refine cext_bind (cext_certifyNatEqsH hC V eqs) (fun b3 => ?_)
-        split
-        · exact cext_pure _
-        · exact cext_exitW _
+        exact cext_certifyNatEqsH hC V eqs
       · exact cext_exitW _
-    · exact cext_exitW _
-  · exact cext_exitW _
+    · exact cext_pure _
+  · exact cext_pure _
 
 theorem cext_reduceStoredOkH (V₂ : EnvV) (N : Name) (c : Handle) :
     CExt C (NatPins.reduceStoredOkH C V₂ N c) := by

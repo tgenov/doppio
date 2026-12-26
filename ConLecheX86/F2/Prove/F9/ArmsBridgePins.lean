@@ -146,14 +146,14 @@ theorem envOKV_ofT {st : Store} {E : EnvT} {wk : Wk} {img : StoreImg2} {e : EnvI
     (hwf : st.WF) (hr : EnvRep st (EnvV.ofT E wk) img e) (hd : E.decode st = some env) (hwk : WkOK st wk) :
     EnvOKV st (EnvV.ofT E wk) env := by
   have hd' : (E.consts.toList.mapM st.decCI).bind (fun cs => (E.tables.toList.mapM st.decPT).bind
-      (fun ts => some (⟨cs.reverse, ts.reverse⟩ : Env))) = some env := hd
+      (fun ts => some (⟨cs.reverse, ts.reverse, E.natUncert⟩ : Env))) = some env := hd
   obtain ⟨cs, hcs, hcons⟩ : ∃ cs, E.consts.toList.mapM st.decCI = some cs ∧ env.consts = cs.reverse := by
     rcases h1 : E.consts.toList.mapM st.decCI with _ | cs
     · rw [h1] at hd'; simp at hd'
     · rcases h2 : E.tables.toList.mapM st.decPT with _ | ts
       · rw [h1, h2] at hd'; simp at hd'
       · rw [h1, h2] at hd'
-        have he : (⟨cs.reverse, ts.reverse⟩ : Env) = env := Option.some.inj hd'
+        have he : (⟨cs.reverse, ts.reverse, E.natUncert⟩ : Env) = env := Option.some.inj hd'
         exact ⟨cs, rfl, by rw [← he]⟩
   refine ⟨?_, ?_, hwk⟩
   · have e1 : (EnvV.ofT E wk).decode st = (E.decode st).bind (fun env => some env) := by

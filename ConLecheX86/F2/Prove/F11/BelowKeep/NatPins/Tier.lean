@@ -24,9 +24,9 @@ theorem natOpArmH_extTop {L2 : Lim2} {mkB : EnvV → Bodies}
     (hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (mkB fe) knotFuel false))
     (hW : ∀ {C : CoreI}, CoreExt C → ∀ (V : EnvV) (ci : CInfoH) (c : Handle),
       CExt C (NatPins.natOpArmHF2 C V ci c))
-    {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit}
-    (h : (KWB L2 mkB).natOpArmH wk V ci σ = .ok (u, σ')) : ExtTop σ.store σ'.store :=
-  hW (coreExt_knotCore_m3 hk) V ci ci.cv.name σ σ' u h
+    {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool}
+    (h : (KWB L2 mkB).natOpArmH wk V ci σ = .ok (b, σ')) : ExtTop σ.store σ'.store :=
+  hW (coreExt_knotCore_m3 hk) V ci ci.cv.name σ σ' b h
 
 theorem divModPinH_extTop {L2 : Lim2} {mkB : EnvV → Bodies}
     (hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (mkB fe) knotFuel false))

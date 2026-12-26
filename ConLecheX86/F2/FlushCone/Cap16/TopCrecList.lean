@@ -101,7 +101,7 @@ def gList {V : Tables2} (x : PromoArgs2 V) (gh : Ghost V) (k0 : Nat) (c : CInfoH
     (vi' : V.Img) (vs : List (BitVec 32)) : Ghost V :=
   { st := st', img := img', vi := vi', e := gh.e.setHalves (lpsJ gh) vs,
     V := ⟨vList gh k0 c vs, ((List.range (vList gh k0 c vs).size).filterMap
-      (tableOfK ⟨⟨vList gh k0 c vs, gh.V.tables⟩, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off)).toArray⟩,
+      (tableOfK ⟨⟨vList gh k0 c vs, gh.V.tables, gh.V.natUncert⟩, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off)).toArray, gh.V.natUncert⟩,
     rho := rhoL gh c vs, i := gh.i, sc := gh.sc }
 
 set_option maxHeartbeats 8000000 in
@@ -271,11 +271,11 @@ theorem list_inv {V : Tables2} (hP : ∀ {st : Store} {img : StoreImg2} {vi : V.
   have htabs : (gList x gh k0 c st' img' vi' vs).V.tables.toList =
       (List.range (gList x gh k0 c st' img' vi' vs).V.consts.size).filterMap
         (tableOfK ⟨(gList x gh k0 c st' img' vi' vs).V, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off) := by
-    have hf : tableOfK ⟨⟨vList gh k0 c vs, gh.V.tables⟩, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off =
+    have hf : tableOfK ⟨⟨vList gh k0 c vs, gh.V.tables, gh.V.natUncert⟩, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off =
         tableOfK ⟨(gList x gh k0 c st' img' vi' vs).V, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off :=
       funext fun k => rfl
     show ((List.range (vList gh k0 c vs).size).filterMap
-      (tableOfK ⟨⟨vList gh k0 c vs, gh.V.tables⟩, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off)).toArray.toList
+      (tableOfK ⟨⟨vList gh k0 c vs, gh.V.tables, gh.V.natUncert⟩, [], x.fe.wk⟩ (setHalves gh.e.ews (lpsJ gh) vs) gh.e.off)).toArray.toList
       = _
     rw [List.toList_toArray, hf]
     rfl
@@ -336,7 +336,8 @@ theorem list_inv {V : Tables2} (hP : ∀ {st : Store} {img : StoreImg2} {vi : V.
       fire_at_cur := ?_, fire_cur := ?_, tab_below := ?_, tab_cur := ?_, tab_above := ?_,
       tab_ren := ?_, packed := hpl.packed hinv.packed,
       grows := hinv.grows.trans hpl.grows, c5_eq := ?_,
-      cache := ConLecheX86.F2.Prove.Cap16.TopValue.cz_carry hinv.wf hinv.imgok hgr' hok'.wf (ConLecheX86.F2.Prove.Cap16.TopValue.cz_keepsL hpl).1 hinv.cache hcz' }
+      cache := ConLecheX86.F2.Prove.Cap16.TopValue.cz_carry hinv.wf hinv.imgok hgr' hok'.wf (ConLecheX86.F2.Prove.Cap16.TopValue.cz_keepsL hpl).1 hinv.cache hcz',
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hrenG u (Or.inl (hbelow k c'' o u hc'' ho'' hlt hu))

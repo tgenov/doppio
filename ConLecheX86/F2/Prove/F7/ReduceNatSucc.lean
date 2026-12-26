@@ -85,7 +85,7 @@ theorem r_succ_go {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) 
                         memRegion x.lo ((s.regs.rsp.toBitVec - 24#64).toNat - x.lo.toNat)) ∗
                     R)).Satisfies := by
   have hok := hrep.1
-  have hF := hV x.fe x.x x.σ hrep
+  have hF := (hV x.fe x.x x.σ hrep).1
   have hs : wkIs x.fe cn .natSuccName = true := name_eq hrN hcn32 hwk5 heq
   have h32 : 32 ≤ s.regs.rsp.toBitVec.toNat := by have : cStackSlack = 331776 := rfl; lia
   have hneedM : x.lo.toNat + nd + 8 ≤ (s.regs.rsp.toBitVec - 24#64).toNat := by
@@ -183,7 +183,7 @@ theorem r_succ_go {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) 
           rw [h14]; exact hacc2.2.2.2.1
         have hax2' : s2.regs.rax.toBitVec.toNat < x2.img.us.length := by
           simp only [Handle] at hw3 hax2 ⊢; lia
-        have hF2 := hV x.fe x2 σ2 hrep2
+        have hF2 := (hV x.fe x2 σ2 hrep2).1
         obtain ⟨us0', hz70', hl0'⟩ := hF2.2.1
         have h70' : 70 < x2.hs.length := slot70 hok2.wf hz70'
         have hR70 : RdOK (s.regs.r14.toBitVec + 8472#64) 4 := by

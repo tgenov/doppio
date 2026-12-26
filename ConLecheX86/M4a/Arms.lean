@@ -62,7 +62,7 @@ structure ColdI (C : CoreI) where
   /-- `quotFormOk env.find? k cv` -/
   quotFormOkH : Store → Wk → EnvV → QuotKind → CValH → Option Bool
   quotAtH : Store → QuotKind → CValH → Option (CInfoH × Store)
-  natOpArmH : Wk → EnvV → CInfoH → WM C.CS Unit
+  natOpArmH : Wk → EnvV → CInfoH → WM C.CS Bool
   byteOpArmH : Wk → EnvV → CInfoH → WM C.CS Unit
   divModPinH : List NatOpPinSet → Pins.PinSt → Handle × Handle → Wk → EnvV → CInfoH → WM C.CS Pins.PinSt
   /-- `checkOfListGate ops pins env env2 c` (`c` one of `ofListGateNames`), on the machine's pin state as
@@ -228,6 +228,16 @@ def quotM (k : QuotKind) (cv : CValH) : AM C Unit := fun σ =>
   | none => .error .exhausted
   | some (c, st1) => installBasisH C c { σ with core := C.withStore σ.core st1 }
 
+/-- Run `natOpArmH`; if certification fails (`false`), mark the constant's name uncertified in `σ.env`. -/
+def natOpStep (cv : CValH) (ci : CInfoH) : AM C Unit := fun σ =>
+  match liftC C (K.natOpArmH σ.wk (EnvV.ofT σ.env σ.wk) ci) σ with
+  | .error e => .error e
+  | .ok (true, σ') => .ok ((), σ')
+  | .ok (false, σ') =>
+    match (C.store σ'.core).decodeN cv.name with
+    | some N => .ok ((), { σ' with env := σ'.env.markNatUncert N })
+    | none => .error .exhausted
+
 /-- **The `.defnDecl` arm**: `checkConstantVal` with `allowOp`, the value check,
 the structural Nat operation's pin, the byte array operation's, the Nat.div/mod pin, the certificates of
 `String.ofList` and `Char.ofNat`, the install. -/
@@ -240,7 +250,7 @@ def defnM (cv : CValH) (value : Handle) (hint : ReducibilityHint) : AM C Unit :=
   | .ok ((), σ2) =>
   let ci := CInfoH.defnInfo cv value hint
   let V := EnvV.ofT σ2.env σ2.wk
-  match (if natOpNamesH σ2.wk cv.name then liftC C (K.natOpArmH σ2.wk V ci) σ2
+  match (if natOpNamesH σ2.wk cv.name then natOpStep C K cv ci σ2
          else .ok ((), σ2)) with
   | .error e => .error e
   | .ok ((), σ3) =>

@@ -28,9 +28,10 @@ def natTrioH (st : Store) (E : EnvT) (wk : Wk) : Bool :=
     (E.declared st (wk.get .natName) && E.declared st (wk.get .natZeroName) &&
       E.declared st (wk.get .natSuccName))
 
-/-- `Nat.beq`/`Nat.ble` declared → both `Bool` constructors declared. -/
+/-- Certified `Nat.beq`/`Nat.ble` declared → both `Bool` constructors declared. -/
 def boolH (st : Store) (E : EnvT) (wk : Wk) : Bool :=
-  !(E.declared st (wk.get .natBeqName) || E.declared st (wk.get .natBleName)) ||
+  !((E.declared st (wk.get .natBeqName) && !E.natUncert.contains natBeqName) ||
+    (E.declared st (wk.get .natBleName) && !E.natUncert.contains natBleName)) ||
     (E.declared st (wk.get .boolTrueName) && E.declared st (wk.get .boolFalseName))
 
 /-- **D2's check on handles**: at the store `st'` and the table `E'` after the install of a record, whose
@@ -174,7 +175,13 @@ theorem factsOkH_sound {st' : Store} {E E' : EnvT} {wk : Wk} {env' : Env} {L : L
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [natTrioH, d] at hN
     exact hN
-  · simp only [boolH, d] at hB
+  · have hnu : E'.natUncert = env'.natUncert := by
+      have hd := hok.decode
+      simp only [EnvT.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+        Option.some.injEq] at hd
+      obtain ⟨_, _, _, _, rfl⟩ := hd
+      rfl
+    simp only [boolH, d, hnu] at hB
     exact hB
   · intro c hc
     obtain ⟨ch, hch, hdc⟩ := mem_of_mapM hL c hc
@@ -195,6 +202,18 @@ theorem factsOkH_sound {st' : Store} {E E' : EnvT} {wk : Wk} {env' : Env} {L : L
       rw [hctor, ← declared_iff hok hN']
       exact hTt
 
+theorem Facts.of_factsOkH_ct {E₀ E₀' : Env} {st' : Store} {E E' : EnvT} {wk : Wk}
+    {L : List ConstantInfo} {Q : List ProjTable} (hF : Facts E₀) (hwf : EnvWF E₀')
+    (hconsts : E₀'.consts = L.reverse ++ E₀.consts) (htables : E₀'.tables = Q.reverse ++ E₀.tables)
+    (hfind : ∀ n ci, E₀.find? n = some ci → E₀'.find? n = some ci)
+    (hok : EnvOK st' E' E₀') (hwk : WkOK st' wk)
+    (hL : (E'.consts.toList.drop E.consts.size).mapM st'.decCI = some L)
+    (hQ : (E'.tables.toList.drop E.tables.size).mapM st'.decPT = some Q)
+    (hf : factsOkH st' E E' wk = true) (hRL : ∀ c ∈ L, ConstResT E₀' c)
+    (hRQ : ∀ t ∈ Q, ∀ b ∈ t.bodies, ResT E₀' b) (hT : HeadEnv E₀') : Facts E₀' :=
+  have h := factsOkH_sound hok hwk hL hQ hf
+  hF.of_push_ct hwf hconsts htables hfind h.1 h.2.1 h.2.2.1 hT hRL hRQ
+
 /-- **The fold invariant across one install, from the handle check** (`Facts.of_push` with
 `factsOkH_sound`): the install's link gives `hwf`, `hpush`, `hfind`, `hok`, `hL`, `hQ`. -/
 theorem Facts.of_factsOkH {E₀ E₀' : Env} {st' : Store} {E E' : EnvT} {wk : Wk}
@@ -205,7 +224,6 @@ theorem Facts.of_factsOkH {E₀ E₀' : Env} {st' : Store} {E E' : EnvT} {wk : W
     (hQ : (E'.tables.toList.drop E.tables.size).mapM st'.decPT = some Q)
     (hf : factsOkH st' E E' wk = true) (hRL : ∀ c ∈ L, ConstResT E₀' c)
     (hRQ : ∀ t ∈ Q, ∀ b ∈ t.bodies, ResT E₀' b) (hT : HeadEnv E₀') : Facts E₀' :=
-  have h := factsOkH_sound hok hwk hL hQ hf
-  hF.of_push hwf hpush hfind h.1 h.2.1 h.2.2.1 hT hRL hRQ
+  hF.of_factsOkH_ct hwf (by rw [hpush]; rfl) (by rw [hpush]; rfl) hfind hok hwk hL hQ hf hRL hRQ hT
 
 end ConLecheX86.Link.Kept

@@ -12,7 +12,7 @@ namespace ConLecheX86.Model
 open ConLeche
 
 structure PinArms (C : CoreI) where
-  natOpArmH : Wk → EnvV → CInfoH → WM C.CS Unit
+  natOpArmH : Wk → EnvV → CInfoH → WM C.CS Bool
   byteOpArmH : Wk → EnvV → CInfoH → WM C.CS Unit
   divModPinH : List NatOpPinSet → Pins.PinSt → Handle × Handle → Wk → EnvV → CInfoH → WM C.CS Pins.PinSt
   ofListGateH : List NatOpPinSet → Pins.PinSt → Handle × Handle → Wk → EnvV → CInfoH → WM C.CS Pins.PinSt

@@ -109,8 +109,8 @@ theorem mem_blockConstants {p : BlockShape} {c : ConstantInfo} (h : c ∈ blockC
 
 theorem find_push {n : Name} {c : ConstantInfo} (h : checkDeclKind (pureOps .verified) pins E d = .ok E') (hf : E'.find? n = some c) :
     (c ∈ declConstants d ∧ c.name = n) ∨ E.find? n = some c := by
-  obtain ⟨hp, -, -⟩ := kind_pushes_fresh h
-  rw [hp, find?_pushDelta] at hf
+  obtain ⟨⟨hc, -⟩, -, -, -⟩ := kind_pushes_fresh h
+  simp only [Env.find?, hc, Env.pushDelta, List.find?_append] at hf
   cases hl : (declConstants d).reverse.find? (·.name == n) with
   | some c' =>
     rw [hl] at hf
@@ -121,9 +121,11 @@ theorem find_push {n : Name} {c : ConstantInfo} (h : checkDeclKind (pureOps .ver
 /-- What was found before a record is found behind it. -/
 theorem find_kept {n : Name} {c : ConstantInfo} (h : checkDeclKind (pureOps .verified) pins E d = .ok E') (hf : E.find? n = some c) :
     E'.find? n = some c := by
-  obtain ⟨hp, -, hfr⟩ := kind_pushes_fresh h
-  rw [hp, find?_pushDelta_of_not (fun c' hc he => by rw [← he, hfr c' hc] at hf; exact nomatch hf)]
-  exact hf
+  obtain ⟨⟨hc, -⟩, -, -, hfr⟩ := kind_pushes_fresh h
+  have h1 : (E.pushDelta (declConstants d) (declTables d)).find? n = some c := by
+    rw [find?_pushDelta_of_not (fun c' hc' he => by rw [← he, hfr c' hc'] at hf; exact nomatch hf)]
+    exact hf
+  simp only [Env.find?, hc]; exact h1
 
 private theorem quot_opName (k : QuotKind) (cv : ConstantVal) : natOpName (quotAt k cv).name = false := by
   rw [quotAt_name]; exact (quotPin_names k).1
@@ -439,9 +441,11 @@ theorem kind_ctorTele (hE : CtorTele E) (hQ : ∀ cv caps, E.find? quotName = so
   · cases d with
     | indDecl block nPd =>
       refine .inl (block_teles h (fun c' hc' => ?_) hm)
-      obtain ⟨hp, hnd, -⟩ := kind_pushes_fresh h
-      rw [hp, find?_pushDelta, find?_reverse_of_nodup ConstantInfo.name c'.name hnd, find?_self_of_nodup hnd hc']
-      rfl
+      obtain ⟨⟨hce, -⟩, -, hnd, -⟩ := kind_pushes_fresh h
+      have h1 : (E.pushDelta (declConstants (.indDecl block nPd)) (declTables (.indDecl block nPd))).find? c'.name = some c' := by
+        rw [find?_pushDelta, find?_reverse_of_nodup ConstantInfo.name c'.name hnd, find?_self_of_nodup hnd hc']
+        rfl
+      simp only [Env.find?, hce]; exact h1
     | axiomDecl cv' =>
       simp only [declConstants] at hm
       split at hm

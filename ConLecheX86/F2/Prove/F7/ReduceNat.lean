@@ -282,7 +282,7 @@ theorem r_full {kk : Nat} (hk : XInfixAt code kk) (hV : RnView V) (nd : Nat) (hn
       have hrN : (BitVec.setWidth 64 (x.x.img.us.getD (r1.toNat + 2) 0#32)).toNat = cn := by
         rw [hrax]; exact unit_val hu2c hcn32
       generalize BitVec.setWidth 64 (x.x.img.us.getD (r1.toNat + 2) 0#32) = rN at hrN ⊢
-      have hF := hV x.fe x.x x.σ hrep
+      have hF := (hV x.fe x.x x.σ hrep).1
       have hwk5 : (x.x.hs.getD 5 0).toNat = x.fe.wk.get .natSuccName := hF.1
       obtain ⟨us0, hz70, hl0⟩ := hF.2.1
       have h70 : 70 < x.x.hs.length := slot70 hok.wf hz70

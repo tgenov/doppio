@@ -30,8 +30,8 @@ theorem hCBR (C : Leaves (T0R L2)) :
 /-- R copy of `declStep_below_stOK` with the marking resolve step. -/
 theorem declStep_below_stOKR (C : Leaves (T0R L2))
     (hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (knotBodiesF2 L2 fe) knotFuel false))
-    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit},
-      (KW L2).natOpArmH wk V ci σ = .ok (u, σ') → ExtTop σ.store σ'.store)
+    (hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool},
+      (KW L2).natOpArmH wk V ci σ = .ok (b, σ') → ExtTop σ.store σ'.store)
     (hD : ∀ {pins : List NatOpPinSet} {pst : Pins.PinSt} {inl : Handle × Handle} {wk : Wk} {V : EnvV}
       {ci : CInfoH} {σ : RState} {p : Pins.PinSt} {σ' : RState},
       (KW L2).divModPinH pins pst inl wk V ci σ = .ok (p, σ') → ExtTop σ.store σ'.store)

@@ -855,7 +855,15 @@ theorem ckeep_boolCtorOkH (V : EnvV) (n : Name) : CKeep C (NatPins.boolCtorOkH C
 theorem ckeep_natOpGuardH (V : EnvV) (N : Name) : CKeep C (NatPins.natOpGuardH C V N) := by
   refine ckeep_bind (ckeep_natLitSupportedH hC V) (fun b1 => ?_)
   split
-  · refine ckeep_bind (ckeep_allFoundH hC V _) (fun b2 => ?_)
+  · refine ckeep_bind (by
+      induction natOpDeps N with
+      | nil => exact ckeep_pure _
+      | cons d ds ih =>
+        simp only [NatPins.allFoundCertH]
+        refine ckeep_bind (ckeep_findN hC V d) (fun o => ?_)
+        split
+        · exact ih
+        · exact ckeep_pure _) (fun b2 => ?_)
     split
     · split
       · refine ckeep_bind (ckeep_boolCtorOkH hC V _) (fun b3 => ?_)
@@ -946,13 +954,10 @@ theorem ckeep_natOpArmH (V : EnvV) (ci : CInfoH) (c : Handle) :
     · refine ckeep_bind (ckeep_of_csame (csame_findHd _ c)) (fun o => ?_)
       split
       · refine ckeep_bind (ckeep_natEqsH hC N c _) (fun eqs => ?_)
-        refine ckeep_bind (ckeep_certifyNatEqsH hC V eqs) (fun b3 => ?_)
-        split
-        · exact ckeep_pure _
-        · exact ckeep_exitW _
+        exact ckeep_certifyNatEqsH hC V eqs
       · exact ckeep_exitW _
-    · exact ckeep_exitW _
-  · exact ckeep_exitW _
+    · exact ckeep_pure _
+  · exact ckeep_pure _
 
 theorem ckeep_reduceStoredOkH (V₂ : EnvV) (N : Name) (c : Handle) :
     CKeep C (NatPins.reduceStoredOkH C V₂ N c) := by

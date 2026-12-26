@@ -54,7 +54,7 @@ theorem laws_rp {C : CoreI} (h : Laws C) : ReducePin.CoreLaws C := ⟨h.ws, h.sw
 theorem laws_no {C : CoreI} (h : Laws C) : ConLecheX86.Prove.F9.PinsC.NatOpCertify.CoreLaws C := ⟨h.ws, h.sw⟩
 
 theorem guardSpec_no {C : CoreI} {T : Tables2} (h : Laws C) : ConLecheX86.F2.Prove.F9.PinsC.NatOpCertify.GuardSpec C T :=
-  fun x a s N hst hrep hnm hty hN hm => ConLecheX86.F2.Prove.F9.PinsC.natOpGuardM_spec_true C T h.ws x a s N hst hrep hnm hty hN hm
+  fun x a s N b hst hrep hnm hty hN hm => ConLecheX86.F2.Prove.F9.PinsC.natOpGuardM_spec_bool C T h.ws x a s N b hst hrep hnm hty hN hm
 
 theorem guardSpec_dm {C : CoreI} {T : Tables2} (h : Laws C) : F2.Prove.F9.PinsC.C16.DivModPinModel.GuardSpec C T :=
   fun x a s N hst hrep hnm hty hN hm => ConLecheX86.F2.Prove.F9.PinsC.natOpGuardM_spec_true C T h.ws x a s N hst hrep hnm hty hN hm

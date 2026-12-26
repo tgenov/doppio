@@ -1548,10 +1548,10 @@ theorem decNs_inj {st : Store} (hwf : st.WF) :
     rw [e1, e2]
 
 /-- **The overlay of one record**: the view with `c` consed in front denotes `env` with its decode consed
-in front (con-leche's `FEnv.overlay [ci]` = the pure arm's `⟨ci :: env.consts, env.tables⟩`). -/
+in front (con-leche's `FEnv.overlay [ci]` = the pure arm's `⟨ci :: env.consts, env.tables, env.natUncert⟩`). -/
 theorem envOKV_pushOvl {st : Store} (hwf : st.WF) {V : EnvV} {env : Env} (henv : EnvOKV st V env)
     {c : CInfoH} {ci : ConstantInfo} (hc : st.decCI c = some ci) :
-    EnvOKV st (V.pushOvl c) ⟨ci :: env.consts, env.tables⟩ where
+    EnvOKV st (V.pushOvl c) ⟨ci :: env.consts, env.tables, env.natUncert⟩ where
   decode := by
     have hd := henv.decode
     simp only [EnvV.decode, EnvV.pushOvl, Option.bind_eq_bind] at hd ⊢
@@ -2041,10 +2041,10 @@ structure ArmEnv (C : CoreI) (KOK : C.CS → EnvV → Env → Prop) : Prop where
     st'.WF → KOK (C.withStore s st') V env
 
 /-- **The view an arm reads at**: the core's view `V` itself, or `V` with one record `c` consed in front that
-decodes to `Ci` (con-leche's `fe.overlay [ci]`, the pure arms' `⟨ci :: env.consts, env.tables⟩`). -/
+decodes to `Ci` (con-leche's `fe.overlay [ci]`, the pure arms' `⟨ci :: env.consts, env.tables, env.natUncert⟩`). -/
 def Den (st : Store) (V : EnvV) (env : Env) (W : EnvV) (envW : Env) : Prop :=
   (W = V ∧ envW = env) ∨
-    ∃ c Ci, W = V.pushOvl c ∧ envW = ⟨Ci :: env.consts, env.tables⟩ ∧ st.decCI c = some Ci
+    ∃ c Ci, W = V.pushOvl c ∧ envW = ⟨Ci :: env.consts, env.tables, env.natUncert⟩ ∧ st.decCI c = some Ci
 
 theorem Den.base (st : Store) (V : EnvV) (env : Env) : Den st V env V env := .inl ⟨rfl, rfl⟩
 
@@ -2498,11 +2498,47 @@ def boolCtorOk (env : Env) (n : Name) : Bool :=
   | none => false
 
 theorem natOpGuard_eq (envW : Env) (c : Name) :
-    natOpGuard envW c = (natLitSupported envW && (natOpDeps c).all (fun n => (envW.find? n).isSome) &&
+    natOpGuard envW c = (natLitSupported envW &&
+      (natOpDeps c).all (fun n => (envW.find? n).isSome && (n == c || !envW.isNatUncert n)) &&
       (if c = natBeqName || c = natBleName || natDivModNames.contains c then
         boolCtorOk envW boolTrueName && boolCtorOk envW boolFalseName else true)) := by
   unfold natOpGuard boolCtorOk
   rfl
+
+/-- `allFoundCertH` is `ns.all (fun n => (envW.find? n).isSome && (n == self || !envW.isNatUncert n))`. -/
+theorem allFoundCertH_spec (A : ArmEnv C KOK) (self : Name) :
+    ∀ (ns : List Name) {s s' : C.CS} {W : EnvV} {envW : Env} {b : Bool},
+      KOK s V env → Den (C.store s) V env W envW → allFoundCertH C W self ns s = .ok (b, s') →
+      Step C KOK V env s s' ∧ b = ns.all (fun n => (envW.find? n).isSome && (n == self || !envW.isNatUncert n))
+  | [], _, _, _, _, _, hk, _, hr => by
+    obtain ⟨rfl, rfl⟩ := wm_pure hr
+    exact ⟨Step.refl hk, rfl⟩
+  | n :: ns, s, s', W, envW, b, hk, hD, hr => by
+    unfold allFoundCertH at hr
+    obtain ⟨o, s₁, h₁, h₂⟩ := wm_bind hr
+    obtain ⟨hs₁, ho⟩ := findN_spec A hk hD h₁
+    have his : o.isSome = (envW.find? n).isSome := by
+      cases o <;> cases hfn : envW.find? n <;> rw [hfn] at ho <;> simp_all [ORel]
+    have hunc : W.base.natUncert = envW.natUncert := by
+      have hd := (A.envOK hk).decode
+      unfold EnvV.decode EnvT.decode at hd
+      cases h1 : V.base.consts.toList.mapM (C.store s).decCI <;>
+        cases h2 : V.base.tables.toList.mapM (C.store s).decPT <;>
+        cases h3 : V.ovl.mapM (C.store s).decCI <;>
+        simp [h1, h2, h3, bind, pure] at hd
+      rcases hD with ⟨rfl, rfl⟩ | ⟨ci, _, rfl, rfl, -⟩
+      · rw [← hd]
+      · rw [← hd]; rfl
+    have hiu : (!W.base.natUncert.contains n) = !envW.isNatUncert n := by
+      simp [Env.isNatUncert, hunc]
+    rw [his, hiu] at h₂
+    cases hc : ((envW.find? n).isSome && (n == self || !envW.isNatUncert n))
+    · rw [hc, ite_bool_false] at h₂
+      obtain ⟨rfl, rfl⟩ := wm_pure h₂
+      exact ⟨hs₁, by simp [hc]⟩
+    · rw [hc, ite_bool_true] at h₂
+      obtain ⟨hs₂, hb⟩ := allFoundCertH_spec A self ns hs₁.1 (hD.ext hs₁.2) h₂
+      exact ⟨hs₁.trans hs₂, by simp [hc, hb]⟩
 
 /-- `boolCtorOkH` is `boolCtorOk`. -/
 theorem boolCtorOkH_spec (A : ArmEnv C KOK) {s s' : C.CS} {W : EnvV} {envW : Env} {n : Name} {b : Bool}
@@ -2545,10 +2581,10 @@ theorem natOpGuardH_spec (A : ArmEnv C KOK) {s s' : C.CS} {W : EnvV} {envW : Env
     exact ⟨hs₁, rfl⟩
   · rw [hL, ite_bool_true] at h₂
     obtain ⟨b₂, s₂, h₃, h₄⟩ := wm_bind h₂
-    obtain ⟨hs₂, hb₂⟩ := allFoundH_spec A _ hs₁.1 (hD.ext hs₁.2) h₃
+    obtain ⟨hs₂, hb₂⟩ := allFoundCertH_spec A N _ hs₁.1 (hD.ext hs₁.2) h₃
     have hs₁₂ := hs₁.trans hs₂
     subst hb₂
-    cases hA : (natOpDeps N).all (fun n => (envW.find? n).isSome)
+    cases hA : (natOpDeps N).all (fun n => (envW.find? n).isSome && (n == N || !envW.isNatUncert n))
     · rw [hA, ite_bool_false] at h₄
       obtain ⟨rfl, rfl⟩ := wm_pure h₄
       exact ⟨hs₁₂, rfl⟩
@@ -2916,7 +2952,7 @@ end Cert
 
 /-- The overlay's lookup of its own head's name. -/
 theorem find?_cons_self (ci : ConstantInfo) (env : Env) :
-    (Env.find? ⟨ci :: env.consts, env.tables⟩ ci.name) = some ci := by
+    (Env.find? ⟨ci :: env.consts, env.tables, env.natUncert⟩ ci.name) = some ci := by
   simp only [Env.find?, List.find?_cons, beq_self_eq_true]
 
 end ConLecheX86.Link.NatPins
@@ -2927,39 +2963,50 @@ open ConLeche ConLecheX86.Model ConLecheX86.Model.Store ConLecheX86.Model.NatPin
 
 theorem natOpArmH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : ArmEnv C KOK)
     {s s' : C.CS} {V : EnvV} {env : Env} {ci : CInfoH} {c : Handle}
-    {cv : ConstantVal} {value : Expr} {hint : ReducibilityHint}
+    {cv : ConstantVal} {value : Expr} {hint : ReducibilityHint} {ok : Bool}
     (hk : KOK s V env) (hci : (C.store s).decCI ci = some (.defnInfo cv value hint))
     (hc : (C.store s).decodeN c = some cv.name) (hN : cv.name ∈ natOpNames)
     (hvf : value.hasFvar = false)
-    (hrun : natOpArmH C V ci c s = .ok ((), s')) :
+    (hrun : natOpArmH C V ci c s = .ok (ok, s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
-      natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name = true ∧
-      natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name = true ∧
-      certifyEqs ((pureOps .verified).isDefEq env) 2
-        ((natOpEquations 0 cv.name).map fun eq =>
-          (Expr.substConst0 cv.name value eq.1, Expr.substConst0 cv.name value eq.2)) = .ok true := by
+      (ok = true →
+        natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+        natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+        certifyEqs ((pureOps .verified).isDefEq env) 2
+          ((natOpEquations 0 cv.name).map fun eq =>
+            (Expr.substConst0 cv.name value eq.1, Expr.substConst0 cv.name value eq.2)) = .ok true) ∧
+      (ok = false →
+        (natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name &&
+          natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name) = false ∨
+        (natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+          natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+          certifyEqs ((pureOps .verified).isDefEq env) 2
+            ((natOpEquations 0 cv.name).map fun eq =>
+              (Expr.substConst0 cv.name value eq.1, Expr.substConst0 cv.name value eq.2)) = .ok false)) := by
   unfold natOpArmH at hrun
   obtain ⟨N, s₀, h₀, h₁⟩ := wm_bind hrun
   obtain ⟨hcN, hs₀⟩ := nameOf_ok h₀
   rw [hc] at hcN
   cases hcN
   rw [hs₀] at h₁
-  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ :=
+  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ :=
     .inr ⟨ci, _, rfl, rfl, hci⟩
   obtain ⟨g₁, s₁, h₂, h₃⟩ := wm_bind h₁
   obtain ⟨hs₁, hg₁⟩ := natOpGuardH_spec A hk hD₂ h₂
   subst hg₁
-  cases hG : natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name
+  cases hG : natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name
   · rw [hG, ite_bool_false] at h₃
-    exact (wm_exit h₃).elim
+    obtain ⟨rfl, rfl⟩ := wm_pure h₃
+    exact ⟨hs₁.1, hs₁.2, (fun h => by cases h), fun _ => Or.inl rfl⟩
   rw [hG, ite_bool_true] at h₃
   obtain ⟨g₂, s₂, h₄, h₅⟩ := wm_bind h₃
   obtain ⟨hs₂, hg₂⟩ := natOpStoredOkH_spec A hs₁.1 (hD₂.ext hs₁.2) (decodeN_ext hs₁.2 hc) h₄
   have hs₁₂ := hs₁.trans hs₂
   subst hg₂
-  cases hS : natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name
+  cases hS : natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name
   · rw [hS, ite_bool_false] at h₅
-    exact (wm_exit h₅).elim
+    obtain ⟨rfl, rfl⟩ := wm_pure h₅
+    exact ⟨hs₁₂.1, hs₁₂.2, (fun h => by cases h), fun _ => Or.inl rfl⟩
   rw [hS, ite_bool_true] at h₅
   obtain ⟨o, s₃, h₆, h₇⟩ := wm_bind h₅
   obtain ⟨hs₃, ho⟩ := findHd_spec A hs₁₂.1 (hD₂.ext hs₁₂.2) (decodeN_ext hs₁₂.2 hc) h₆
@@ -2983,7 +3030,6 @@ theorem natOpArmH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : A
     obtain ⟨ps, s₄, h₈, h₉⟩ := wm_bind h₇
     obtain ⟨hs₄, hps⟩ := natEqsH_spec A hs₁₂.1 (decodeN_ext hs₁₂.2 hc) hx' h₈
     have hs₁₄ := hs₁₂.trans hs₄
-    obtain ⟨b, s₅, h₁₀, h₁₁⟩ := wm_bind h₉
     have hsc : ∀ q ∈ (natOpEquations 0 cv.name).map (fun eq =>
         (Expr.substConst0 cv.name value eq.1, Expr.substConst0 cv.name value eq.2)),
         Expr.WScoped 2 q.1 ∧ Expr.WScoped 2 q.2 := by
@@ -2992,14 +3038,11 @@ theorem natOpArmH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : A
       have hw := natOpEquations_wscopedB hN eq heq
       exact ⟨Expr.WScoped.of_wscopedB (wscopedB_substConst0 hvf eq.1 hw.1),
         Expr.WScoped.of_wscopedB (wscopedB_substConst0 hvf eq.2 hw.2)⟩
-    obtain ⟨hs₅, hcert⟩ := certifyNatEqsH_spec A ps _ hs₁₄.1 hps hsc h₁₀
-    cases b
-    · rw [ite_bool_false] at h₁₁
-      exact (wm_exit h₁₁).elim
-    rw [ite_bool_true] at h₁₁
-    obtain ⟨-, rfl⟩ := wm_pure h₁₁
+    obtain ⟨hs₅, hcert⟩ := certifyNatEqsH_spec A ps _ hs₁₄.1 hps hsc h₉
     have hs₁₅ := hs₁₄.trans hs₅
-    exact ⟨hs₁₅.1, hs₁₅.2, rfl, rfl, hcert⟩
+    cases ok
+    · exact ⟨hs₁₅.1, hs₁₅.2, (fun h => by cases h), fun _ => Or.inr ⟨rfl, rfl, hcert⟩⟩
+    · exact ⟨hs₁₅.1, hs₁₅.2, (fun _ => ⟨rfl, rfl, hcert⟩), fun h => by cases h⟩
 
 end ConLecheX86.Link
 
@@ -3146,19 +3189,19 @@ theorem checkReducePinH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} 
     (hv : (C.store s).decodeE value = some Val) (hvf : Val.hasFvar = false)
     (hrun : checkReducePinH C V ci c value s = .ok ((), s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
-      checkReducePin (pureOps .verified) env ⟨Ci :: env.consts, env.tables⟩ Ci.name Val = .ok () := by
+      checkReducePin (pureOps .verified) env ⟨Ci :: env.consts, env.tables, env.natUncert⟩ Ci.name Val = .ok () := by
   unfold checkReducePinH at hrun
   obtain ⟨N, s₀, h₀, h₁⟩ := wm_bind hrun
   obtain ⟨hcN, hs₀⟩ := nameOf_ok h₀
   rw [hc] at hcN
   cases hcN
   rw [hs₀] at h₁
-  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨Ci :: env.consts, env.tables⟩ :=
+  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨Ci :: env.consts, env.tables, env.natUncert⟩ :=
     .inr ⟨ci, _, rfl, rfl, hci⟩
   obtain ⟨g₁, s₁, h₂, h₃⟩ := wm_bind h₁
   obtain ⟨hs₁, hg₁⟩ := reduceStoredOkH_spec A hk hD₂ hc h₂
   subst hg₁
-  cases hS : reduceStoredOk ⟨Ci :: env.consts, env.tables⟩ Ci.name
+  cases hS : reduceStoredOk ⟨Ci :: env.consts, env.tables, env.natUncert⟩ Ci.name
   · rw [hS, ite_bool_false] at h₃
     exact (wm_exit h₃).elim
   rw [hS, ite_bool_true] at h₃
@@ -4024,7 +4067,7 @@ theorem checkDivModPinH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} 
     (hvf : value.hasFvar = false) (hvr : resolves env value = true) (hpins : PinsNoStr pins)
     (hrun : checkDivModPinH C pins pst inl V ci c s = .ok (pst', s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
-      checkDivModPin (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables⟩
+      checkDivModPin (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩
         cv.name = .ok () := by
   unfold checkDivModPinH at hrun
   obtain ⟨N, s₀, h₀, h₁⟩ := wm_bind hrun
@@ -4032,13 +4075,13 @@ theorem checkDivModPinH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} 
   rw [hc] at hcN
   cases hcN
   rw [hs₀] at h₁
-  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ :=
+  have hD₂ : Den (C.store s) V env (V.pushOvl ci) ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ :=
     .inr ⟨ci, _, rfl, rfl, hci⟩
   obtain ⟨g, s₁, h₂, h₃⟩ := wm_bind h₁
   obtain ⟨hs₁, hg⟩ := divModEnvGuardH_spec A hk hD₂ hc h₂
   subst hg
   unfold checkDivModPin
-  cases hG : divModEnvGuard ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name
+  cases hG : divModEnvGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name
   · (try rw [hG] at h₃); rw [ite_bool_false] at h₃
     exact (wm_exit h₃).elim
   (try rw [hG] at h₃); rw [ite_bool_true] at h₃
@@ -4078,21 +4121,30 @@ theorem checkDivModPinH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} 
 theorem defnPinsH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : ArmEnv C KOK)
     {pins : List NatOpPinSet} {pst pst' : Pins.PinSt} {inl : Handle × Handle} {s s' : C.CS} {V : EnvV}
     {env : Env} {ci : CInfoH} {c : Handle}
-    {cv : ConstantVal} {value : Expr} {hint : ReducibilityHint}
+    {cv : ConstantVal} {value : Expr} {hint : ReducibilityHint} {natOk : Bool}
     (hk : KOK s V env) (hin : InlineOK (C.store s) inl.1 inl.2)
     (hci : (C.store s).decCI ci = some (.defnInfo cv value hint))
     (hc : (C.store s).decodeN c = some cv.name) (hvf : value.hasFvar = false)
     (hvr : resolves env value = true) (hpins : PinsNoStr pins)
-    (hrun : defnPinsH C pins pst inl V ci c s = .ok (pst', s')) :
+    (hrun : defnPinsH C pins pst inl V ci c s = .ok ((natOk, pst'), s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
       (natOpNames.contains cv.name = true →
-        natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name = true ∧
-        natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name = true ∧
-        certifyEqs ((pureOps .verified).isDefEq env) 2
-          ((natOpEquations 0 cv.name).map fun eq =>
-            (Expr.substConst0 cv.name value eq.1, Expr.substConst0 cv.name value eq.2)) = .ok true) ∧
+        (natOk = true →
+          natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+          natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+          certifyEqs ((pureOps .verified).isDefEq env) 2
+            ((natOpEquations 0 cv.name).map fun eq =>
+              (Expr.substConst0 cv.name value eq.1, Expr.substConst0 cv.name value eq.2)) = .ok true) ∧
+        (natOk = false →
+          (natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name &&
+            natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name) = false ∨
+          (natOpGuard ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+            natOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true ∧
+            certifyEqs ((pureOps .verified).isDefEq env) 2
+              ((natOpEquations 0 cv.name).map fun eq =>
+                (Expr.substConst0 cv.name value eq.1, Expr.substConst0 cv.name value eq.2)) = .ok false))) ∧
       (natDivModNames.contains cv.name = true →
-        checkDivModPin (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables⟩
+        checkDivModPin (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩
           cv.name = .ok ()) := by
   unfold defnPinsH at hrun
   obtain ⟨N, s₀, h₀, h₁⟩ := wm_bind hrun
@@ -4101,29 +4153,42 @@ theorem defnPinsH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : A
   cases hcN
   rw [hs₀] at h₁
   dsimp only at h₁
-  have hseg2 : ∀ s₁, Step C KOK V env s s₁ →
-      (if natDivModNames.contains cv.name = true then checkDivModPinH C pins pst inl V ci c else pure pst) s₁ =
-        .ok (pst', s') →
-      Step C KOK V env s s' ∧ (natDivModNames.contains cv.name = true →
-        checkDivModPin (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables⟩
+  have hseg2 : ∀ (ok₁ : Bool) s₁, Step C KOK V env s s₁ →
+      (if natDivModNames.contains cv.name = true then do
+          let pst' ← checkDivModPinH C pins pst inl V ci c
+          pure (ok₁, pst')
+        else do
+          let pst' ← pure pst
+          pure (ok₁, pst')) s₁ =
+        .ok ((natOk, pst'), s') →
+      ok₁ = natOk ∧ Step C KOK V env s s' ∧ (natDivModNames.contains cv.name = true →
+        checkDivModPin (pureOps .verified) pins env ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩
           cv.name = .ok ()) := by
-    intro s₁ hs₁ h₃
+    intro ok₁ s₁ hs₁ h₃'
     cases hM : natDivModNames.contains cv.name
-    · (try rw [hM] at h₃); rw [ite_bool_false] at h₃
-      obtain ⟨-, rfl⟩ := wm_pure h₃
-      exact ⟨hs₁, fun h => nomatch h⟩
-    · (try rw [hM] at h₃); rw [ite_bool_true] at h₃
+    · (try rw [hM] at h₃'); rw [ite_bool_false] at h₃'
+      obtain ⟨p₁, s₂, hp₁, hp₂⟩ := wm_bind h₃'
+      obtain ⟨rfl, rfl⟩ := wm_pure hp₁
+      obtain ⟨hp3, rfl⟩ := wm_pure hp₂
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp3
+      exact ⟨rfl, hs₁, fun h => nomatch h⟩
+    · (try rw [hM] at h₃'); rw [ite_bool_true] at h₃'
+      obtain ⟨p₁, s₂, hp₁, hp₂⟩ := wm_bind h₃'
+      obtain ⟨hp3, rfl⟩ := wm_pure hp₂
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp3
       obtain ⟨hk₂, hx₂, hdm⟩ := checkDivModPinH_link A hs₁.1 (hin.ext hs₁.2) (decCI_ext hs₁.2 hci)
-        (decodeN_ext hs₁.2 hc) (List.contains_iff_mem.mp hM) hvf hvr hpins h₃
-      exact ⟨hs₁.trans ⟨hk₂, hx₂⟩, fun _ => hdm⟩
+        (decodeN_ext hs₁.2 hc) (List.contains_iff_mem.mp hM) hvf hvr hpins hp₁
+      exact ⟨rfl, hs₁.trans ⟨hk₂, hx₂⟩, fun _ => hdm⟩
   cases hO : natOpNames.contains cv.name
   · (try rw [hO] at h₁); rw [ite_bool_false] at h₁
-    obtain ⟨hs, hdm⟩ := hseg2 s (Step.refl hk) h₁
+    obtain ⟨ok₁, s₁, h₂, h₃⟩ := wm_bind h₁
+    obtain ⟨rfl, rfl⟩ := wm_pure h₂
+    obtain ⟨-, hs, hdm⟩ := hseg2 true s (Step.refl hk) h₃
     exact ⟨hs.1, hs.2, (fun h => nomatch h), hdm⟩
   · (try rw [hO] at h₁); rw [ite_bool_true] at h₁
-    obtain ⟨u, s₁, h₂, h₃⟩ := wm_bind h₁
+    obtain ⟨ok₁, s₁, h₂, h₃⟩ := wm_bind h₁
     obtain ⟨hk₁, hx₁, hr⟩ := natOpArmH_link A hk hci hc (List.contains_iff_mem.mp hO) hvf h₂
-    obtain ⟨hs, hdm⟩ := hseg2 s₁ ⟨hk₁, hx₁⟩ h₃
+    obtain ⟨rfl, hs, hdm⟩ := hseg2 ok₁ s₁ ⟨hk₁, hx₁⟩ h₃
     exact ⟨hs.1, hs.2, fun _ => hr, hdm⟩
 
 theorem opaquePinH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : ArmEnv C KOK)
@@ -4133,7 +4198,7 @@ theorem opaquePinH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : 
     (hrun : opaquePinH C V ci c value s = .ok ((), s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
       (reduceOpNames.contains Ci.name = true →
-        checkReducePin (pureOps .verified) env ⟨Ci :: env.consts, env.tables⟩ Ci.name Val = .ok ()) := by
+        checkReducePin (pureOps .verified) env ⟨Ci :: env.consts, env.tables, env.natUncert⟩ Ci.name Val = .ok ()) := by
   unfold opaquePinH at hrun
   obtain ⟨N, s₀, h₀, h₁⟩ := wm_bind hrun
   obtain ⟨hcN, hs₀⟩ := nameOf_ok h₀
@@ -4162,16 +4227,25 @@ def NatPins.KOKd {C : CoreI} (KOKP : Env → Env → EnvV → C.CS → Prop) (P 
 /-- `natOpArmH_link` in the integration's shape. -/
 theorem natOpArmH_pa {C : CoreI} {KOKP : Env → Env → EnvV → C.CS → Prop} {P : Env}
     (A : ArmEnv C (KOKd KOKP P)) {V : EnvV} {s s' : C.CS} {c : CInfoH} {v : ConstantVal} {e : Expr}
-    {hint : ReducibilityHint}
+    {hint : ReducibilityHint} {ok : Bool}
     (hP : EnvWF P) (hk : KOKP P P V s) (hci : (C.store s).decCI c = some (.defnInfo v e hint))
     (hn : natOpNames.contains v.name = true) (hf : e.hasFvar = false)
-    (hrun : natOpArmH C V c c.cv.name s = .ok ((), s')) :
+    (hrun : natOpArmH C V c c.cv.name s = .ok (ok, s')) :
     KOKP P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = true ∧
-      natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = true ∧
-      certifyEqs ((pureOps .verified).isDefEq P) 2
-        ((natOpEquations 0 v.name).map fun eq =>
-          (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok true := by
+      (ok = true →
+        natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+        natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+        certifyEqs ((pureOps .verified).isDefEq P) 2
+          ((natOpEquations 0 v.name).map fun eq =>
+            (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok true) ∧
+      (ok = false →
+        (natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name &&
+          natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name) = false ∨
+        (natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+          natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+          certifyEqs ((pureOps .verified).isDefEq P) 2
+            ((natOpEquations 0 v.name).map fun eq =>
+              (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok false)) := by
   obtain ⟨hk', hx, hr⟩ := natOpArmH_link A (env := P) ⟨hk, hP⟩ hci (decCI_name hci)
     (List.contains_iff_mem.mp hn) hf hrun
   exact ⟨hk'.1, hx, hr⟩
@@ -4186,7 +4260,7 @@ theorem checkDivModPinH_pa {C : CoreI} {KOKP : Env → Env → EnvV → C.CS →
     (hvr : resolves P e = true) (hpins : PinsNoStr pins)
     (hrun : checkDivModPinH C pins pst inl V c c.cv.name s = .ok (pst', s')) :
     KOKP P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      checkDivModPin (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = .ok () := by
+      checkDivModPin (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = .ok () := by
   obtain ⟨hk', hx, hr⟩ := checkDivModPinH_link A (env := P) ⟨hk, hP⟩ hin hci (decCI_name hci)
     (List.contains_iff_mem.mp hn) hf hvr hpins hrun
   exact ⟨hk'.1, hx, hr⟩
@@ -4200,7 +4274,7 @@ theorem checkReducePinH_pa {C : CoreI} {KOKP : Env → Env → EnvV → C.CS →
     (hf : e.hasFvar = false)
     (hrun : checkReducePinH C V c c.cv.name x s = .ok ((), s')) :
     KOKP P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      checkReducePin (pureOps .verified) P ⟨.axiomInfo v :: P.consts, P.tables⟩ v.name e = .ok () := by
+      checkReducePin (pureOps .verified) P ⟨.axiomInfo v :: P.consts, P.tables, P.natUncert⟩ v.name e = .ok () := by
   obtain ⟨hk', hx', hr⟩ := checkReducePinH_link A (env := P) ⟨hk, hP⟩ hci (decCI_name hci) hx hf hrun
   exact ⟨hk'.1, hx', hr⟩
 

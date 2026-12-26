@@ -237,14 +237,26 @@ def bTail (k : KnotH) (fe : EnvV) (d a b : Nat) (op : NatBinOp) : RM (Option H) 
 
 theorem rn_b_go {d e f1 b f2 a c us : Nat} {op : NatBinOp} {σ : RState} (hv : σ.store.viewE? e = some (.app f1 b))
     (h1 : σ.store.viewE? f1 = some (.app f2 a)) (h2 : σ.store.viewE? f2 = some (.const c us))
-    (hl : σ.store.viewLs? us = some []) (ho : natBinOpOfH? fe c = some op) :
+    (hl : σ.store.viewLs? us = some []) (ho : natBinOpOfH? fe c = some op)
+    (hu : fe.base.natUncert.contains op.name = false) :
     reduceNatHMkF2 k fe d e σ = bTail k fe d a b op σ := by
   unfold reduceNatHMkF2
   rw [view_bind_eq hv]; dsimp only; rw [view_bind_eq h1]; dsimp only; rw [view_bind_eq h2]; dsimp only
   unfold bTail
   simp only [← bin_eq fe]
-  rm_simp [levelsNilQH, hl, ho]
+  have hu' : op.name ∉ fe.base.natUncert := by simpa using hu
+  rm_simp [levelsNilQH, hl, ho, hu, hu']
   rfl
+
+theorem rn_b_uncert {d e f1 b f2 a c us : Nat} {op : NatBinOp} {σ : RState} (hv : σ.store.viewE? e = some (.app f1 b))
+    (h1 : σ.store.viewE? f1 = some (.app f2 a)) (h2 : σ.store.viewE? f2 = some (.const c us))
+    (hl : σ.store.viewLs? us = some []) (ho : natBinOpOfH? fe c = some op)
+    (hu : fe.base.natUncert.contains op.name = true) :
+    reduceNatHMkF2 k fe d e σ = .ok (none, σ) := by
+  unfold reduceNatHMkF2
+  rw [view_bind_eq hv]; dsimp only; rw [view_bind_eq h1]; dsimp only; rw [view_bind_eq h2]; dsimp only
+  have hu' : op.name ∈ fe.base.natUncert := by simpa using hu
+  rm_simp [levelsNilQH, hl, ho, hu, hu']
 
 theorem b_none1 {d a b w₁ : Nat} {op : NatBinOp} {σ σ1 σ2 : RState} (hw : k.whnf d a σ = .ok (w₁, σ1))
     (hr : rawNatLitH?F2 fe w₁ σ1 = .ok (none, σ2)) : bTail k fe d a b op σ = .ok (none, σ2) := by

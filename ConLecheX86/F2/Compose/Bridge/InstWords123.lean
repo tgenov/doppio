@@ -187,13 +187,24 @@ theorem litBasis_of_install {wk : Wk} {E : EnvT} {L : List CInfoH} {Q : List Pro
     {k : ConLecheX86.F2.Prove.View.KeptW} {σ : RState} (lr : BitVec 64)
     (hlt : ∀ h k, σ.store.declOf h = k + 1 → k < E.consts.size)
     (hv : LitView (instAll wk L (σ.store, E)).1 lr)
+    (hhi : ∀ i, 32 ≤ i → i < 64 → lr.getLsbD i = k.lr.getLsbD i)
     (h : ConLecheX86.F2.Prove.View.KeptMore (EnvV.ofT E wk) k σ) :
     LitBasisWk (instAll wk L (σ.store, E)).1 (EnvV.ofT (envAfter wk σ.store E L Q) wk) lr := by
   obtain ⟨hfn, hfs⟩ := ConLecheX86.Compose.Bridge.InstWords123.flags_of_lit h.lit
   obtain ⟨hfn', hfs'⟩ := ConLecheX86.Compose.Bridge.InstWords123.instAll_lit wk L σ.store E hlt hfn hfs
   obtain ⟨h0, h1⟩ := ConLecheX86.Prove.F7.LitOk.litResOK_iff.mp (litResOK_of_litView hv)
+  have hnu : (envAfter wk σ.store E L Q).natUncert = E.natUncert := by
+    have h1 : ∀ (L' : List CInfoH) (st' : Store) (E' : EnvT),
+        (instAll wk L' (st', E')).2.natUncert = E'.natUncert := by
+      intro L'; induction L' with
+      | nil => intro _ _; rfl
+      | cons c cs ih =>
+        intro st' E'
+        simpa [instAll, instStep, EnvT.pushConst] using ih _ _
+    simp [envAfter, h1]
   exact ⟨by rw [h0, hfn', ConLecheX86.Compose.Bridge.InstWords123.foundBaseWk_envAfter],
-    by rw [h1, hfs', ConLecheX86.Compose.Bridge.InstWords123.foundBaseWk_envAfter, ConLecheX86.Compose.Bridge.InstWords123.foundBaseWk_envAfter]⟩
+    by rw [h1, hfs', ConLecheX86.Compose.Bridge.InstWords123.foundBaseWk_envAfter, ConLecheX86.Compose.Bridge.InstWords123.foundBaseWk_envAfter],
+    (h.lit.1.2.2.of_upper hhi).of_natUncert hnu⟩
 
 open ConLecheX86.F2.Compose.Bridge.InstBridgeWhole in
 /-- **RESIDUE 1**: the payload words survive the name-word rewrites. -/
@@ -221,7 +232,7 @@ open ConLecheX86.F2.Compose.Bridge.InstBridgeWhole in
 /-- **RESIDUE 3**: the literal basis after the installs. -/
 theorem instKeptLitBasis : InstKeptLitBasis := by
   unfold InstKeptLitBasis
-  intro wk E cs Q σ k lr hM hlt hv
-  exact litBasis_of_install lr hlt hv hM
+  intro wk E cs Q σ k lr hM hlt hv hhi
+  exact litBasis_of_install lr hlt hv hhi hM
 
 end ConLecheX86.F2.Compose.Bridge.InstWords123

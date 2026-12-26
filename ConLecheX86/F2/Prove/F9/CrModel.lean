@@ -310,7 +310,7 @@ the view's). -/
 theorem litWord_flags {lr : BitVec 64} {hs : List (BitVec 32)} (hn : HNames st V lr hs) (hw : HWk hs V.wk)
     (ho : V.ovl = []) :
     lr.getLsbD 0 = natLitH st V V.wk ∧ (lr.getLsbD 1, lr.getLsbD 2) = litFlagsH st V V.wk := by
-  obtain ⟨-, -, h0, h12⟩ := hn
+  obtain ⟨-, -, h0, h12, -⟩ := hn
   have h3 := hw .natName (by simp [litWk])
   have h4 := hw .natZeroName (by simp [litWk])
   have h5 := hw .natSuccName (by simp [litWk])

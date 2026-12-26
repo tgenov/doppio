@@ -33,7 +33,7 @@ variable [X86WP.XHost]
 abbrev rhoR {V : Tables2} (gh : Ghost V) (hs hs' : List Handle) : Handle → Handle := rhoList gh.rho hs hs'
 
 def vAfterR {V : Tables2} (gh : Ghost V) (k0 : Nat) (c : CInfoH) (hs hs' : List Handle) : EnvT :=
-  ⟨gh.V.consts.setIfInBounds k0 (c.mapH (rhoR gh hs hs')), gh.V.tables⟩
+  ⟨gh.V.consts.setIfInBounds k0 (c.mapH (rhoR gh hs hs')), gh.V.tables, gh.V.natUncert⟩
 
 def afterR {V : Tables2} (gh : Ghost V) (k0 : Nat) (c : CInfoH) (st' : Store) (img' : StoreImg2) (vi' : V.Img)
     (hs hs' : List Handle) (ws' : List (BitVec 64)) : Ghost V :=
@@ -167,7 +167,8 @@ theorem rec_inv_core {V : Tables2} (hP : ∀ {st : Store} {img : StoreImg2} {vi 
       tab_ren := ?_, packed := ConLecheX86.F2.Prove.Cap16.PromotedList.packed hl hinv.packed,
       grows := hinv.grows.trans (ConLecheX86.F2.Prove.Cap16.PromotedList.grows hl), c5_eq := ?_,
       cache := ConLecheX86.F2.Prove.Cap16.GoLeafArms.cz_trans hwf hinv.imgok hgr' hok'.wf
-        (PromotedList.keeps' hl) hinv.cache hcz' }
+        (PromotedList.keeps' hl) hinv.cache hcz',
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hstep k c'' u hc'' hu (hinv.renamed_below k c'' o hc'' ho'' hlt u hu)

@@ -15,44 +15,53 @@ open ConLeche ConLecheX86.Model ConLecheX86.Model.Store
 /-- The pinned arms' clauses of `ColdSpec`, for `pa`. -/
 structure PinArmsSpec (C : CoreI) (KOK : Env → Env → EnvV → C.CS → Prop) (pa : PinArms C) : Prop where
   natOpArmH : ∀ {P : Env} {V : EnvV} {s s' : C.CS} {c : CInfoH} {v : ConstantVal} {e : Expr}
-      {hint : ReducibilityHint},
+      {hint : ReducibilityHint} {ok : Bool},
     EnvWF P → KOK P P V s → (C.store s).decCI c = some (.defnInfo v e hint) →
     natOpNames.contains v.name = true → e.hasFvar = false →
-    pa.natOpArmH V.wk V c s = .ok ((), s') →
+    pa.natOpArmH V.wk V c s = .ok (ok, s') →
       KOK P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = true ∧
-      natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = true ∧
-      certifyEqs ((pureOps .verified).isDefEq P) 2
-        ((natOpEquations 0 v.name).map fun eq =>
-          (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok true
+      (ok = true →
+        natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+        natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+        certifyEqs ((pureOps .verified).isDefEq P) 2
+          ((natOpEquations 0 v.name).map fun eq =>
+            (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok true) ∧
+      (ok = false →
+        (natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name &&
+          natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name) = false ∨
+        (natOpGuard ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+          natOpStoredOk ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = true ∧
+          certifyEqs ((pureOps .verified).isDefEq P) 2
+            ((natOpEquations 0 v.name).map fun eq =>
+              (Expr.substConst0 v.name e eq.1, Expr.substConst0 v.name e eq.2)) = .ok false))
   byteOpArmH : ∀ {P : Env} {V : EnvV} {s s' : C.CS} {c : CInfoH} {v : ConstantVal} {e : Expr}
       {hint : ReducibilityHint},
     EnvWF P → KOK P P V s → (C.store s).decCI c = some (.defnInfo v e hint) →
     byteOpNames.contains v.name = true → e.hasFvar = false →
     pa.byteOpArmH V.wk V c s = .ok ((), s') →
       KOK P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      checkByteOp (pureOps .verified) P ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = .ok ()
+      checkByteOp (pureOps .verified) P ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = .ok ()
   divModPinH : ∀ {P : Env} {V : EnvV} {s s' : C.CS} {pins : List NatOpPinSet} {pst pst' : Pins.PinSt}
       {inl : Handle × Handle} {c : CInfoH} {v : ConstantVal} {e : Expr} {hint : ReducibilityHint},
     EnvWF P → KOK P P V s → InlineOK (C.store s) inl.1 inl.2 → (C.store s).decCI c = some (.defnInfo v e hint) →
     natDivModNames.contains v.name = true → e.hasFvar = false → resolves P e = true → PinsNoStr pins →
     pa.divModPinH pins pst inl V.wk V c s = .ok (pst', s') →
       KOK P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      checkDivModPin (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = .ok ()
+      checkDivModPin (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = .ok ()
   ofListGateH : ∀ {P : Env} {V : EnvV} {s s' : C.CS} {pins : List NatOpPinSet} {pst pst' : Pins.PinSt}
       {inl : Handle × Handle} {c : CInfoH} {v : ConstantVal} {e : Expr} {hint : ReducibilityHint},
     EnvWF P → KOK P P V s → InlineOK (C.store s) inl.1 inl.2 → (C.store s).decCI c = some (.defnInfo v e hint) →
     ofListGateNames.contains v.name = true → e.hasFvar = false → resolves P e = true → PinsNoStr pins →
     pa.ofListGateH pins pst inl V.wk V c s = .ok (pst', s') →
       KOK P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      checkOfListGate (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables⟩ v.name = .ok ()
+      checkOfListGate (pureOps .verified) pins P ⟨.defnInfo v e hint :: P.consts, P.tables, P.natUncert⟩ v.name = .ok ()
   reducePinH : ∀ {P : Env} {V : EnvV} {s s' : C.CS} {c : CInfoH} {v : ConstantVal} {x : Handle}
       {e : Expr},
     EnvWF P → KOK P P V s → (C.store s).decCI c = some (.axiomInfo v) → (C.store s).decodeE x = some e →
     reduceOpNames.contains v.name = true → e.hasFvar = false →
     pa.reducePinH V.wk V c x s = .ok ((), s') →
       KOK P P V s' ∧ (C.store s).Ext (C.store s') ∧
-      checkReducePin (pureOps .verified) P ⟨.axiomInfo v :: P.consts, P.tables⟩ v.name e = .ok ()
+      checkReducePin (pureOps .verified) P ⟨.axiomInfo v :: P.consts, P.tables, P.natUncert⟩ v.name e = .ok ()
   strGateBeforeH : ∀ {P : Env} {V : EnvV} {s s' : C.CS} {pins : List NatOpPinSet} {pst pst' : Pins.PinSt}
       {inl : Handle × Handle} {x : DeclH} {d : Declaration},
     EnvWF P → KOK P P V s → InlineOK (C.store s) inl.1 inl.2 → (C.store s).decD x = some d →

@@ -28,8 +28,8 @@ structure BelowHyps2 [XHost] (L2 : Lim2) : Prop where
   leaves : Leaves (T0R L2)
   hk : ∀ fe : EnvV, KnotKeepsX (knotHF2 L2 fe (knotBodiesF2 L2 fe) knotFuel false)
   /-- the nat-op pin arm keeps the store's top part -/
-  hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit},
-    (KW L2).natOpArmH wk V ci σ = .ok (u, σ') → ExtTop σ.store σ'.store
+  hN : ∀ {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool},
+    (KW L2).natOpArmH wk V ci σ = .ok (b, σ') → ExtTop σ.store σ'.store
   /-- the div/mod pin arm keeps the store's top part -/
   hD : ∀ {pins : List NatOpPinSet} {pst : Pins.PinSt} {inl : Handle × Handle} {wk : Wk} {V : EnvV}
     {ci : CInfoH} {σ : RState} {p : Pins.PinSt} {σ' : RState},

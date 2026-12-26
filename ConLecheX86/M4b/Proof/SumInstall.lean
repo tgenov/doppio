@@ -1615,7 +1615,7 @@ theorem checkSumCtors_spec_b {env : Env} (fe₀ fe : EnvV)
 
 theorem EnvOKV.pushOvl_sum' {st : Store} (hwf : st.WF) {V : EnvV} {env : Env}
     (h : EnvOKV st V env) {c : CInfoH} {ci : ConstantInfo} (hc : st.decCI c = some ci) :
-    EnvOKV st (V.pushOvl c) ⟨ci :: env.consts, env.tables⟩ where
+    EnvOKV st (V.pushOvl c) ⟨ci :: env.consts, env.tables, env.natUncert⟩ where
   decode := by
     have hd := h.decode
     simp only [EnvV.decode, EnvV.pushOvl] at hd ⊢
@@ -1682,10 +1682,10 @@ theorem envExt_consSumCtors_sum' {P : Env} (nP : Nat) (TP : ConLeche.Name) :
       have he' : c.1.name = n := he
       rw [← he', hc] at hn
       exact absurd hn (by simp)
-    refine ⟨fun n ci hn => ?_, fun T hT => ?_, h.facts⟩
+    refine ⟨fun n ci hn => ?_, fun T hT => ?_, h.facts, h.natUncert⟩
     · rw [Env.find?_cons, ite_eq_right (hne n (by simp [hn]))]
       exact h.find n ci hn
-    · have e : Env.findTable? ⟨.ctorInfo c.1 nP c.2 TP :: env.consts, env.tables⟩ T =
+    · have e : Env.findTable? ⟨.ctorInfo c.1 nP c.2 TP :: env.consts, env.tables, env.natUncert⟩ T =
           env.findTable? T := by
         unfold Env.findTable?
         rw [Env.find?_cons, ite_eq_right (hne T hT)]

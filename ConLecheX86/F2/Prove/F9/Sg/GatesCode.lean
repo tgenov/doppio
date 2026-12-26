@@ -131,6 +131,8 @@ of_list_gate__char:
   callq nat_lit_ok
   testl %eax, %eax
   je cl_decline
+  testl $64, 708(%r14)
+  jne cl_decline
   movl 8324(%r14), %edi
   callq env_find
   testq %rax, %rax

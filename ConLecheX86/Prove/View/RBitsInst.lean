@@ -99,7 +99,7 @@ theorem RBase.appendTables {st : Store} {E : EnvT} {wk : Wk} {Q : List ProjTable
   simp only [EnvT.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
     Option.some.injEq] at hd0
   obtain ⟨cs, hcs, ts, hts, rfl⟩ := hd0
-  have hok' : EnvOK st { E with tables := E.tables ++ Q.toArray } ⟨cs.reverse, (ts ++ qs).reverse⟩ :=
+  have hok' : EnvOK st { E with tables := E.tables ++ Q.toArray } ⟨cs.reverse, (ts ++ qs).reverse, E.natUncert⟩ :=
     { decode := by simp [EnvT.decode, List.mapM_append, hcs, hts, hqs]
       find := hok.find
       word := hok.word

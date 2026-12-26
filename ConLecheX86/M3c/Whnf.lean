@@ -159,28 +159,29 @@ def reduceNatH (k : KnotH) (fe : EnvV) (depth : Nat) (e : H) : RM (Option H) := 
       | .const c us =>
         if !(← levelsNilQH us) then pure none else
         match natBinOpOfH? fe c with
-        | some op => do
-          let w₁ ← k.whnf depth a
-          match ← rawNatLitH? fe w₁ with
-          | some n₁ => do
-            let w₂ ← k.whnf depth b
-            match ← rawNatLitH? fe w₂ with
-            | some n₂ => do
-              let maxNatSize ← maxNatSizeH
-              match natOpRefusal maxNatSize op n₁ n₂ with
-              | some err => failE err
-              | none =>
-                match natBinOpValue op n₁ n₂ with
-                | .inl x =>
-                  if natResultRefused maxNatSize op (.lit (.natVal x)) then
-                    failE natNumeralTooBig
-                  let r ← mkNatLitH x
-                  pure (some r)
-                | .inr t =>
-                  let r ← mkConstWk fe (if t then .boolTrueName else .boolFalseName) (← lsNil)
-                  pure (some r)
+        | some op =>
+          if fe.base.natUncert.contains op.name then pure none else do
+            let w₁ ← k.whnf depth a
+            match ← rawNatLitH? fe w₁ with
+            | some n₁ => do
+              let w₂ ← k.whnf depth b
+              match ← rawNatLitH? fe w₂ with
+              | some n₂ => do
+                let maxNatSize ← maxNatSizeH
+                match natOpRefusal maxNatSize op n₁ n₂ with
+                | some err => failE err
+                | none =>
+                  match natBinOpValue op n₁ n₂ with
+                  | .inl x =>
+                    if natResultRefused maxNatSize op (.lit (.natVal x)) then
+                      failE natNumeralTooBig
+                    let r ← mkNatLitH x
+                    pure (some r)
+                  | .inr t =>
+                    let r ← mkConstWk fe (if t then .boolTrueName else .boolFalseName) (← lsNil)
+                    pure (some r)
+              | none => pure none
             | none => pure none
-          | none => pure none
         | none => reduceByteH k fe depth e
       | _ => pure none
     | _ => pure none

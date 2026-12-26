@@ -42,6 +42,22 @@ structure PinsCIR (T : Tables2) : Prop where
   /-- R copy of `PinsCI` with the marking resolve step. -/
   res : ∀ (S B : BitVec 64) (σ : DS A.C) (g : A.G), VHeldR A S B σ g → ∀ env : Env,
     EnvOKV (stOR A σ) (A.fv σ g) env → (A.fv σ g).ovl = [] → ConLecheX86.Link.ResOK env (stOR A σ)
+  /-- Split with Nat-op name flags and `markNatUncert` closer (for `nat_op_certify` and `div_mod_pin`). -/
+  splitNatOp : ∀ (S B : BitVec 64) (σ : DS A.C) (g : A.G) (lo : BitVec 64), A.LoOK g lo → VHeldR A S B σ g →
+    ∃ (x : QX T) (F : SepProp), (A.V S B σ g ⊢ QCells x ∗ F) ∧
+      x.S = S ∧ x.B = B ∧ x.st = stOR A σ ∧ x.V = A.fv σ g ∧ x.lo = lo ∧ QRep x ∧
+      (A.Acc S B → QAcc x) ∧
+      (∀ j' : Fin 15, (u64At x.img.us (ConLecheX86.Prove.F9.PinsC.hslot x.hs (27 + j'.val) + 4) >>> 32).toNat % 32 = 8 + j'.val) ∧
+      (∀ x' : QX T, CheckStep x x' → QRep x' →
+        ∃ g', (QCells x' ∗ F ⊢ A.V S B σ g') ∧ A.Grows σ g σ g' ∧ A.fv σ g' = A.fv σ g ∧ A.LoOK g' lo) ∧
+      (∀ (x' : QX T) (j : Nat) (hj : j < 7), CheckStep x x' → QRep x' →
+        let N := ConLeche.natOpNames.getD j .anonymous
+        let σ' : DS A.C := { σ with env := σ.env.markNatUncert N }
+        let x'' : QX T := { x' with
+          V := { x'.V with base := x'.V.base.markNatUncert N },
+          env := x'.env.markNatUncert N,
+          lr := ConLecheX86.Prove.View.setNatUncertBit x'.lr j }
+        ∃ g', (QCells x'' ∗ F ⊢ A.V S B σ' g') ∧ A.Grows σ g σ' g' ∧ A.fv σ' g' = x''.V ∧ A.LoOK g' lo)
 /-- **`amC` with extra cells `X`** (kept unchanged; lent read only by the caller: `dm_cert_check`'s statement record,
 `nat_op_tbl`). -/
 def amXCR {α β : Type} (sig : ASigR A α β) (X : α → SepProp) (XAcc : α → Prop)
@@ -90,9 +106,7 @@ def natOpSigR : ASigR A RecK Unit :=
       ∃ cvF2 v h, x.a.r = .defnDecl cvF2 v h ∧ natOpNamesH (fvxR A x).wk cvF2.name = true
     res := resU, need := calleeNeed }
 def natOpMR (x : AArgsR A RecK) : Except Exit (Unit × DS A.C) :=
-  match defnCI x.a.r with
-  | some ciF2 => ConLecheX86.Model.Arms.liftC A.C (A.K.natOpArmH (fvxR A x).wk (fvxR A x) ciF2) x.σ
-  | none => .error .exhausted
+  ConLecheX86.F2.Prove.F9.Arms.natOpRun A.C A.K (fvxR A x) x.a.r x.σ
 def natOpXCR : Contract (AArgsR A RecK) := amXCR A (natOpSigR A) ConLecheX86.Prove.F9.PinsC.TblX ConLecheX86.Prove.F9.PinsC.TblAcc (natOpMR A)
 def divModSigR : ASigR A RecK Unit :=
   { regs := fun x t => regsKR A x t ∧

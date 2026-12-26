@@ -761,7 +761,7 @@ theorem defeq_crun_sr' {env : Env} {fe : EnvV} (henv : EnvWF env) {s₀ s' : σ}
 theorem envOKV_decode_parts_sr' {st : Store} {V : EnvV} {env : Env} (hV : EnvOKV st V env) :
     ∃ cs ts os, V.base.consts.toList.mapM st.decCI = some cs ∧
       V.base.tables.toList.mapM st.decPT = some ts ∧ V.ovl.mapM st.decCI = some os ∧
-      env = ⟨os ++ cs.reverse, ts.reverse⟩ := by
+      env = ⟨os ++ cs.reverse, ts.reverse, V.base.natUncert⟩ := by
   have hd := hV.decode
   unfold EnvV.decode EnvT.decode at hd
   cases h1 : V.base.consts.toList.mapM st.decCI <;> cases h2 : V.base.tables.toList.mapM st.decPT <;>

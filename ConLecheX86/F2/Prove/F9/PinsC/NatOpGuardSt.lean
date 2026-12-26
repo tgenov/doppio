@@ -100,7 +100,7 @@ theorem r_stored {k : Nat} (hk : XInfixAt code k) (T : Tables2)
   obtain ⟨hB, j, hj, hr12, hidx, hlit, hdeps, hbool⟩ := hpre
   have hB0 := hB
   obtain ⟨hsp, h14s, h15s, hdf, hkept, hrbx, hr13, hargs, hacc, hal⟩ := hB
-  obtain ⟨h14, h15, ⟨hS, hdi, hk32, hkn, hshape, hrec, hnm, hty, htop⟩, hrep, hroom⟩ := hargs
+  obtain ⟨h14, h15, ⟨hS, hdi, hk32, hkn, hshape, hrec, hnm, hty, htop, _hflags⟩, hrep, hroom⟩ := hargs
   obtain ⟨hqacc, ⟨hdacc, htacc⟩, harea⟩ := hacc
   simp only [MachineData.noMem] at h14 h15 hroom harea
   have hroom80 : x.x.lo.toNat + 80 ≤ t.regs.rsp.toBitVec.toNat := hroom

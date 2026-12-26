@@ -97,7 +97,8 @@ theorem kDeclKeep_natTwoH {K : KnotH} (hK : KnotKeeps K) (fe : EnvV) (depth : Na
   · refine kDeclKeep_bind (kDeclKeep_of_stateSame (kStateSame_levelsNilQH _)) (fun _ => ?_)
     refine kDeclKeep_ite (kDeclKeep_pure _) ?_
     split
-    · refine kDeclKeep_bind (hK.whnf _ _) (fun w₁ => ?_)
+    · refine kDeclKeep_ite (kDeclKeep_pure _) ?_
+      refine kDeclKeep_bind (hK.whnf _ _) (fun w₁ => ?_)
       refine kDeclKeep_bind (ConLecheX86.Prove.F11.KnotKeepM3c.kDeclKeep_rawNatLitHF2 fe w₁) (fun o₁ => ?_)
       split
       · refine kDeclKeep_bind (hK.whnf _ _) (fun w₂ => ?_)

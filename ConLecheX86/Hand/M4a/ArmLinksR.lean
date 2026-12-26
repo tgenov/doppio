@@ -95,7 +95,7 @@ theorem opaqueM_linkR (hC : CoreSpec C KOK) (hK : ColdSpec C KOK K) (hM : MarkOK
   have hwf2 := hC.wf hk2
   have hwk2 : WkOK (C.store c2) σ.wk := (hC.view hk2).wk
   have hpureOf : (reduceOpNames.contains vv.name = true →
-      checkReducePin (pureOps .verified) P ⟨.axiomInfo vv :: P.consts, P.tables⟩ vv.name e = .ok ()) →
+      checkReducePin (pureOps .verified) P ⟨.axiomInfo vv :: P.consts, P.tables, P.natUncert⟩ vv.name e = .ok ()) →
       checkDeclKind (pureOps .verified) σ.pins P (.opaqueDecl vv e) = .ok (push1 P (.axiomInfo vv)) := by
     intro hred
     simp only [pureCCV] at hccv

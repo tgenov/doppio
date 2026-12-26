@@ -20,6 +20,8 @@ inductive OneStep : EnvV → RState → EnvV → RState → Prop
   | view {fe fe' : EnvV} {σ : RState} : fe'.base = fe.base → OneStep fe σ fe' σ
   | tables {fe : EnvV} {σ : RState} (Q : List ProjTableH) :
       OneStep fe σ { fe with base := { fe.base with tables := fe.base.tables ++ Q.toArray } } σ
+  | markNatUncert {fe : EnvV} {σ : RState} (N : Name) :
+      OneStep fe σ { fe with base := fe.base.markNatUncert N } σ
   | emptyLoc {fe : EnvV} {σ : RState} : OneStep fe σ fe { σ with loc := {} }
   | bumpLgen {fe : EnvV} {σ : RState} : OneStep fe σ fe { σ with lgen := σ.lgen + 1 }
   | retop {fe : EnvV} {σ : RState} (t c : Nat) : σ.store.WF →
@@ -77,6 +79,10 @@ theorem PwRun.view {fe fe' : EnvV} {σ : RState} {h c : Nat} (hb : fe'.base = fe
 theorem PwRun.tables {fe : EnvV} {σ : RState} {h c : Nat} (Q : List ProjTableH) (hr : PwRun fe σ h c) :
     PwRun { fe with base := { fe.base with tables := fe.base.tables ++ Q.toArray } } σ h c :=
   hr.of_step (.tables Q)
+
+theorem PwRun.markNatUncert {fe : EnvV} {σ : RState} {h c : Nat} (N : Name) (hr : PwRun fe σ h c) :
+    PwRun { fe with base := fe.base.markNatUncert N } σ h c :=
+  hr.of_step (.markNatUncert N)
 
 theorem PwRun.bumpLgen {fe : EnvV} {σ : RState} {h c : Nat} (hr : PwRun fe σ h c) :
     PwRun fe { σ with lgen := σ.lgen + 1 } h c :=

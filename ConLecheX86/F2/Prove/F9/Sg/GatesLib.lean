@@ -171,6 +171,17 @@ theorem rd_slot (i c : Nat) (hi : i < 4096) (hc : c = 8192 + 4 * i)
   subst hc; subst hr
   exact k _ ⟨hs, hp, rfl, ctx_of_held hP hlo hH⟩ (wf_of_held hP hlo hH) (hacc hA i 1 (by lia)) (hrd P _ i hi h1)
 
+/-- Read `708(%r14)` (the `natUncert` bitmask in `S_LIT_RES`). -/
+theorem rd_lit708 (k : ∀ lr : BitVec 64, ConLecheX86.Prove.View.NatUncertOK (A.fv σ g).base lr →
+      MemRd (Satisfies P) (r + 708#64) .W32 (ConLecheX86.F2.Prove.View.NatUncert.lrHi32 lr) →
+      wpS p Q E s (Satisfies P)) : wpS p Q E s (Satisfies P) := by
+  have h1 : P ⊢ A.V S B σ g ∗ (DeclCells S d ∗ R) :=
+    entails_trans hPA (entails_trans (sepConj_mono_left (acells_v S B d σ g)) (Entails.of_eq (sepConj_assoc _ _ _)))
+  refine ConLecheX86.Prove.F9.PinsC.wpS_held (V := A.V S B σ g) h1 (fun hH => ?_)
+  obtain ⟨lr, hnu, hrd⟩ := lit708_rd hP hlo hH
+  subst hr
+  exact k lr hnu (hrd P _ h1)
+
 /-- A name's slot. -/
 theorem rd_slotN (i c : Nat) (hi : i < 4096) (hc : c = 8192 + 4 * i) {N : Name} (hN : gN gH i = some N)
     (k : ∀ w : BitVec 32, (stOR A σ).decodeN w.toNat = some N → LiveNR A σ w.toNat →

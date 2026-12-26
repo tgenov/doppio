@@ -15,7 +15,7 @@ theorem found_of_bit {st : Store} {fe : EnvV} {lr : BitVec 64} (h : ConLecheX86.
     (ho : fe.ovl = []) (hb : lr.toNat / 4 % 2 = 1) :
     ∀ k ∈ ConLecheX86.Link.byteLitWk, (fe.findV st (fe.wk.get k)).isSome = true := by
   have h2 : lr.getLsbD 2 = ConLecheX86.Prove.View.foundBaseWk st fe
-      (ConLecheX86.Prove.View.natWk ++ ConLecheX86.Prove.View.byteWk) := congrArg Prod.snd h.2
+      (ConLecheX86.Prove.View.natWk ++ ConLecheX86.Prove.View.byteWk) := congrArg Prod.snd h.2.1
   have h1 : lr.getLsbD 2 = true := by
     show lr.toNat.testBit 2 = true
     rw [Nat.testBit_eq_decide_div_mod_eq]

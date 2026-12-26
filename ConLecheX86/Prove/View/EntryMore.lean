@@ -24,7 +24,8 @@ theorem foundBaseWk_eq_false {st : Store} {fe : EnvV} {ks : List WkN}
 
 /-- **`KeptMore.lit` at the entry**: no declaration, every literal flag clear, and a word whose low byte is zero. -/
 theorem lit_entry {st : Store} {fe : EnvV} {lr : BitVec 64} (hdecl : ∀ h, st.declOf h = 0)
-    (hnat : st.natRes = false) (hstr : st.strRes = (false, false)) (hlr : lr.toNat % 2 ^ 8 = 0) :
+    (hnat : st.natRes = false) (hstr : st.strRes = (false, false)) (hlr : lr.toNat % 2 ^ 8 = 0)
+    (hnu : NatUncertOK fe.base lr) :
     LitBasisWk st fe lr ∧ LitResOK st lr := by
   have hb : ∀ i, i < 3 → lr.getLsbD i = false := by
     intro i hi
@@ -37,6 +38,6 @@ theorem lit_entry {st : Store} {fe : EnvV} {lr : BitVec 64} (hdecl : ∀ h, st.d
   refine ⟨?_, (litResOK_iff st lr).mpr ⟨by rw [h0, hnat], by rw [h1, h2, hstr]⟩⟩
   unfold LitBasisWk
   rw [h0, h1, h2, hf (by simp [natWk]), hf (by simp [natWk]), hf (by simp [natWk])]
-  exact ⟨rfl, rfl⟩
+  exact ⟨rfl, rfl, hnu⟩
 
 end ConLecheX86.Prove.View

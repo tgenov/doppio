@@ -362,6 +362,12 @@ theorem KeptTblOK.tables {fe : EnvV} {σ : RState} {m : TblImg} (Q : List ProjTa
   ⟨⟨h.1.1, h.1.2.mono fun _ _ hM => hM.tables Q⟩, FrOK.tables Q h.2⟩
 
 omit [XHost] in
+/-- Marking an operation uncertified in `fe.base.natUncert` keeps the clause. -/
+theorem KeptTblOK.markNatUncert {fe : EnvV} {σ : RState} {m : TblImg} (N : Name) (h : KeptTblOK fe σ m) :
+    KeptTblOK { fe with base := fe.base.markNatUncert N } σ m :=
+  ⟨⟨h.1.1, h.1.2.mono fun _ _ hM => hM.markNatUncert N⟩, FrOK.markNatUncert N h.2⟩
+
+omit [XHost] in
 /-- A bump of the local generation keeps the clause. -/
 theorem KeptTblOK.bumpLgen {fe : EnvV} {σ : RState} {m : TblImg} (h : KeptTblOK fe σ m) :
     KeptTblOK fe { σ with lgen := σ.lgen + 1 } m :=

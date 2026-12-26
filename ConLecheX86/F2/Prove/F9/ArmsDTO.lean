@@ -113,7 +113,7 @@ theorem defnM_of {C : CoreI} {K : ColdI C} {cv : CValH} {v : Handle} {h : Reduci
     (h1 : checkConstantValMR C K cv true false false σ = .ok ((), σ1))
     (h2 : valueMR C K cv v σ1 = .ok ((), σ2))
     (h3 : (if natOpNamesH σ2.wk cv.name then
-        liftC C (K.natOpArmH σ2.wk (EnvV.ofT σ2.env σ2.wk) (.defnInfo cv v h)) σ2 else .ok ((), σ2)) = .ok ((), σ3))
+        natOpStep C K cv (.defnInfo cv v h) σ2 else .ok ((), σ2)) = .ok ((), σ3))
     (h4 : (if byteOpNamesH σ3.wk cv.name then
         liftC C (K.byteOpArmH σ3.wk (EnvV.ofT σ2.env σ2.wk) (.defnInfo cv v h)) σ3 else .ok ((), σ3)) = .ok ((), σ4))
     (h5 : (if natDivModNamesH σ4.wk cv.name then
@@ -569,18 +569,62 @@ theorem r_entry {k : Nat} (hk : XInfixAt code k) (hfv : AtDeclR A) (hkd : KeepsD
     refine wpS_open2 (fun u3 p3 hp => ?_)
     obtain ⟨hm3, -, hg3⟩ := hp
     obtain ⟨⟩ := u3
-    have hm3' : liftC A.C (A.K.natOpArmH p2.1.wk (EnvV.ofT p2.1.env p2.1.wk) (.defnInfo cv v hh)) p2.1 =
-        .ok ((), p3.1) := by
-      show liftC A.C (A.K.natOpArmH (view p2.1).wk (view p2.1) (.defnInfo cv v hh)) p2.1 = _
-      rw [← hfv p2.1 p2.2]; exact hm3
-    have hwk3 := (liftC_wk hm3').1
+    have hm3' : natOpStep A.C A.K cv (.defnInfo cv v hh) p2.1 = .ok ((), p3.1) := by
+      unfold natOpStep
+      simp only [ConLecheX86.F2.Prove.F9.Arms.natOpRun, fvxR] at hm3
+      rw [hfv p2.1 p2.2] at hm3
+      exact hm3
+    have hwk3 : p3.1.wk = p2.1.wk := by
+      unfold natOpStep at hm3'
+      rcases hnm : liftC A.C (A.K.natOpArmH p2.1.wk (EnvV.ofT p2.1.env p2.1.wk) (.defnInfo cv v hh)) p2.1 with e | ⟨b, σ'⟩
+      · rw [hnm] at hm3'; cases hm3'
+      · rw [hnm] at hm3'
+        have hwk' : σ'.wk = p2.1.wk := by
+          unfold liftC at hnm
+          cases h1 : A.K.natOpArmH p2.1.wk (EnvV.ofT p2.1.env p2.1.wk) (.defnInfo cv v hh) p2.1.core with
+          | error _ => rw [h1] at hnm; cases hnm
+          | ok r => rw [h1] at hnm; cases hnm; rfl
+        cases b
+        · dsimp only at hm3'
+          cases hd : (A.C.store σ'.core).decodeN cv.name with
+          | none => rw [hd] at hm3'; cases hm3'
+          | some N =>
+            rw [hd] at hm3'
+            injection hm3' with hm3'; injection hm3' with _ hp3
+            rw [← hp3]; exact hwk'
+        · injection hm3' with hm3'; injection hm3' with _ hp3
+          rw [← hp3]; exact hwk'
+    have hdk3 : (A.C.store p3.1.core).decl = (A.C.store p2.1.core).decl ∧ p3.1.env.consts = p2.1.env.consts := by
+      unfold natOpStep at hm3'
+      rcases hnm : liftC A.C (A.K.natOpArmH p2.1.wk (EnvV.ofT p2.1.env p2.1.wk) (.defnInfo cv v hh)) p2.1 with e | ⟨b, σ'⟩
+      · rw [hnm] at hm3'; cases hm3'
+      · rw [hnm] at hm3'
+        have hd := (hkd.2.2.2.1 _ _ _ _ _ _ hnm)
+        cases b
+        · dsimp only at hm3'
+          cases hdec : (A.C.store σ'.core).decodeN cv.name with
+          | none => rw [hdec] at hm3'; cases hm3'
+          | some N =>
+            rw [hdec] at hm3'
+            injection hm3' with hm3'; injection hm3' with _ hp3
+            rw [← hp3]; exact ⟨hd.1, by simp [EnvT.markNatUncert, hd.2]⟩
+        · injection hm3' with hm3'; injection hm3' with _ hp3
+          rw [← hp3]; exact ⟨hd.1, congrArg EnvT.consts hd.2⟩
     have hlo3 := A.lo_grows _ _ _ _ _ hg3 hlo2
     xrun hk
     defn_tail p3, ⟨⟨ConLecheX86.F2.Prove.F9.Arms.LiveNR.grows A hg3 hlvn2, ConLecheX86.F2.Prove.F9.Arms.LiveER.grows A hg3 hlvt2⟩, A.live_grows hg3 hlvv2, A.dec_grows hg3 hdv2⟩, hlo3,
-      (installFresh_of_ccvR hm1' rfl
-        ((hkd.2.2.2.1 _ _ _ _ _ _ hm3').2.trans ((hkd.2.1 _ _ _ _ _ hm2).2.trans (hkd.1 _ _ _ _ _ _ _ _ hm1').2))
-        ((hkd.2.2.2.1 _ _ _ _ _ _ hm3').1.trans ((hkd.2.1 _ _ _ _ _ hm2).1.trans (hkd.1 _ _ _ _ _ _ _ _ hm1').1))
-        (fun c hci => by simp only [installCI] at hci; cases hci; rfl)),
+      (by
+        have hf2 : InstallFreshR A ⟨s.regs.r14.toBitVec, s.regs.r15.toBitVec, d, p2.1, p2.2, lo, ⟨kk, .defnDecl cv v hh⟩⟩ :=
+          installFresh_of_ccvR hm1' rfl
+            ((hkd.2.1 _ _ _ _ _ hm2).2.trans (hkd.1 _ _ _ _ _ _ _ _ hm1').2)
+            ((hkd.2.1 _ _ _ _ _ hm2).1.trans (hkd.1 _ _ _ _ _ _ _ _ hm1').1)
+            (fun c hci => by simp only [installCI] at hci; cases hci; rfl)
+        intro c hci
+        have h0 := hf2 c hci
+        unfold EnvT.declared EnvT.findH Store.declOf at h0 ⊢
+        dsimp only at h0 ⊢
+        rw [hdk3.1, hdk3.2]
+        exact h0),
       A.decD_grows (A.grows_trans hg0 (A.grows_trans hg1 (A.grows_trans hg2 hg3))) (A.rl_dec hRL),
       hkind.trans
         (defnM_of (σ3 := p3.1) (σ4 := p3.1) (σ5 := p3.1) (σ6 := p3.1) hm1' hm2 (by rw [hyes]; exact hm3')

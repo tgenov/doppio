@@ -30,7 +30,10 @@ theorem lit_form {T : Tables2} (x : QX T) {st : Store} (hst : st = x.st) :
   rfl
 
 theorem deps_form {T : Tables2} (x : QX T) {st : Store} (hst : st = x.st) (c : Nat) (e : OpEntry) :
-    nogDeps x c e = e.deps.all (fun o => hof x.hs o == c || (x.V.findV st (hof x.hs o)).isSome) := by
+    nogDeps x c e = e.deps.all (fun o =>
+      hof x.hs o == c ||
+      (!x.V.base.natUncert.contains ((natOpNames ++ natDivModNames).getD ((o - 8192) / 4 - 27) .anonymous) &&
+        (x.V.findV st (hof x.hs o)).isSome)) := by
   subst hst
   rfl
 
@@ -148,19 +151,21 @@ theorem bool_eq {s : C.CS} (hwf : (C.store s).WF) {V : EnvV} {n : Name} {h hB : 
     rw [lps_eq C hws hwf hB' ci.cv]
     simp [shapeO]
 
-theorem allFound_eq {s : C.CS} (hwf : (C.store s).WF) {hs : List (BitVec 32)} (hp : PinsOK (C.store s) hs)
-    (V : EnvV) : ∀ (ks : List Nat), (∀ k ∈ ks, k < 15) →
-      NatPins.allFoundHF2 C V (ks.map opN) s =
-        .ok (ks.all (fun k => (V.findV (C.store s) (hslot hs (27 + k))).isSome), s)
+theorem allFoundCert_eq {s : C.CS} (hwf : (C.store s).WF) {hs : List (BitVec 32)} (hp : PinsOK (C.store s) hs)
+    (V : EnvV) (self : Name) : ∀ (ks : List Nat), (∀ k ∈ ks, k < 15) →
+      NatPins.allFoundCertHF2 C V self (ks.map opN) s =
+        .ok (ks.all (fun k => (V.findV (C.store s) (hslot hs (27 + k))).isSome &&
+          (opN k == self || !V.base.natUncert.contains (opN k))), s)
   | [], _ => rfl
   | k :: ks, hk => by
     have hd : (C.store s).decodeN (hslot hs (27 + k)) = some (opN k) :=
       dec_ops hp (f_op k (hk k (by simp)))
-    simp only [List.map_cons, NatPins.allFoundHF2.eq_2, List.all_cons]
+    simp only [List.map_cons, NatPins.allFoundCertHF2.eq_2, List.all_cons]
     rw [nb_ok (findN_ok C hws hwf hd)]
-    cases (V.findV (C.store s) (hslot hs (27 + k))).isSome
+    cases ((V.findV (C.store s) (hslot hs (27 + k))).isSome &&
+      (opN k == self || !V.base.natUncert.contains (opN k)))
     · rfl
-    · exact allFound_eq hwf hp V ks (fun k' h' => hk k' (by simp [h']))
+    · exact allFoundCert_eq hwf hp V self ks (fun k' h' => hk k' (by simp [h']))
 
 /-- `natOpTyPinned` at `Nat.pred`: the stored type is the pinned `Nat → Nat` (by handle). -/
 theorem tyPred_eq {s : C.CS} (hwf : (C.store s).WF) {V : EnvV} {ty hP hNat : Handle}
@@ -327,19 +332,38 @@ theorem guard_run {T : Tables2} (x : QX T) (a : NOGArgs) (s : C.CS) (hst : C.sto
     intro _
     rw [nb_ok (findN_ok C hws hwf (dec_BI_N_NAT_SUCC hp)), findV_push_ne n5]
     exact succ_eq C hws hwf (dec_BI_TY_NAT_SUCC hp) _
-  have hDeps : NatPins.allFoundHF2 C (x.V.pushOvl (.defnInfo a.cv a.v a.hh)) (natOpDeps (opN j)) s =
+  have hDeps : NatPins.allFoundCertHF2 C (x.V.pushOvl (.defnInfo a.cv a.v a.hh)) (opN j) (natOpDeps (opN j)) s =
       .ok (nogDeps x a.cv.name (natOpTbl.getD j e0), s) := by
     have hk : ∀ k ∈ (natOpTbl.getD j e0).deps.map didx, k < 15 := by
       intro k hk
       obtain ⟨o, ho, rfl⟩ := List.mem_map.mp hk
       exact (f_didx j hj15 o ho).1
-    rw [f_deps j hj15, allFound_eq C hws hwf hp _ _ hk, deps_form x hst, List.all_map]
+    rw [f_deps j hj15, allFoundCert_eq C hws hwf hp _ (opN j) _ hk, deps_form x hst, List.all_map]
     refine congrArg (fun r => Except.ok (r, s)) ?_
     apply nog_all_congr
     intro o ho
     simp only [Function.comp_apply, findV_push_isSome]
-    rw [← (f_didx j hj15 o ho).2]
-    rfl
+    have hdo := f_didx j hj15 o ho
+    have hhof : hslot x.hs (27 + didx o) = hof x.hs o := by unfold hof; rw [hdo.2]
+    rw [hhof]
+    have hbe : (opN (didx o) == opN j) = (hof x.hs o == a.cv.name) := by
+      have hd1 : (C.store s).decodeN (hof x.hs o) = some (opN (didx o)) := by
+        rw [← hhof]; exact dec_ops hp (f_op (didx o) hdo.1)
+      by_cases he : hof x.hs o = a.cv.name
+      · rw [he] at hd1
+        have heq : opN (didx o) = opN j := Option.some.inj (hd1.symm.trans hdN)
+        simp [he, heq]
+      · have hne : opN (didx o) ≠ opN j := fun heq => by
+          rw [heq] at hd1
+          exact he (ConLecheX86.Link.decodeN_inj hwf hd1 hdN)
+        simp [beq_eq_false_iff_ne.mpr he, beq_eq_false_iff_ne.mpr hne]
+    rw [hbe]
+    change ((hof x.hs o == a.cv.name || (x.V.findV (C.store s) (hof x.hs o)).isSome) &&
+        (hof x.hs o == a.cv.name || !x.V.base.natUncert.contains (opN (didx o)))) =
+      (hof x.hs o == a.cv.name ||
+        (!x.V.base.natUncert.contains (opN (didx o)) && (x.V.findV (C.store s) (hof x.hs o)).isSome))
+    cases (hof x.hs o == a.cv.name) <;> cases (x.V.findV (C.store s) (hof x.hs o)).isSome <;>
+      cases x.V.base.natUncert.contains (opN (didx o)) <;> rfl
   have hG : NatPins.natOpGuardHF2 C (x.V.pushOvl (.defnInfo a.cv a.v a.hh)) (opN j) s =
       .ok (nogLit x && (nogDeps x a.cv.name (natOpTbl.getD j e0) && nogBool x (natOpTbl.getD j e0)), s) := by
     unfold NatPins.natOpGuardHF2
@@ -409,14 +433,14 @@ theorem natOpGuardM_spec (C : CoreI) (hws : ∀ s : C.CS, C.withStore s (C.store
     subst h'
     rfl
 
-/-- **The direction `true`**. -/
-theorem natOpGuardM_spec_true (C : CoreI) (T : Tables2) (hws : ∀ s : C.CS, C.withStore s (C.store s) = s)
-    (x : QX T) (a : NOGArgs) (s : C.CS) (N : Name) (hst : C.store s = x.st) (hrep : QRep x)
+/-- **Either boolean direction** (`true` or `false`, for `GuardSpec`). -/
+theorem natOpGuardM_spec_bool (C : CoreI) (T : Tables2) (hws : ∀ s : C.CS, C.withStore s (C.store s) = s)
+    (x : QX T) (a : NOGArgs) (s : C.CS) (N : Name) (b : Bool) (hst : C.store s = x.st) (hrep : QRep x)
     (_hnm : ∃ ent, x.st.nodes[a.cv.name]? = some ent) (_hty : ∃ ent, x.st.nodes[a.cv.type]? = some ent)
-    (hN : x.st.decodeN a.cv.name = some N) (hm : natOpGuardM x a = some true) :
+    (hN : x.st.decodeN a.cv.name = some N) (hm : natOpGuardM x a = some b) :
     ((do let g ← NatPins.natOpGuardHF2 C (x.V.pushOvl (.defnInfo a.cv a.v a.hh)) N
          if g then NatPins.natOpStoredOkHF2 C (x.V.pushOvl (.defnInfo a.cv a.v a.hh)) N a.cv.name
-         else pure false) : WM C.CS Bool) s = .ok (true, s) := by
+         else pure false) : WM C.CS Bool) s = .ok (b, s) := by
   have hidx : (nogIdx x.hs a.cv.name).isSome := by
     cases h : nogIdx x.hs a.cv.name with
     | none =>
@@ -424,6 +448,16 @@ theorem natOpGuardM_spec_true (C : CoreI) (T : Tables2) (hws : ∀ s : C.CS, C.w
       rw [h] at hm
       simp at hm
     | some j => rfl
-  exact (natOpGuardM_spec C hws x a s N true hst hrep hN hidx).mp hm
+  exact (natOpGuardM_spec C hws x a s N b hst hrep hN hidx).mp hm
+
+/-- **The direction `true`**. -/
+theorem natOpGuardM_spec_true (C : CoreI) (T : Tables2) (hws : ∀ s : C.CS, C.withStore s (C.store s) = s)
+    (x : QX T) (a : NOGArgs) (s : C.CS) (N : Name) (hst : C.store s = x.st) (hrep : QRep x)
+    (hnm : ∃ ent, x.st.nodes[a.cv.name]? = some ent) (hty : ∃ ent, x.st.nodes[a.cv.type]? = some ent)
+    (hN : x.st.decodeN a.cv.name = some N) (hm : natOpGuardM x a = some true) :
+    ((do let g ← NatPins.natOpGuardHF2 C (x.V.pushOvl (.defnInfo a.cv a.v a.hh)) N
+         if g then NatPins.natOpStoredOkHF2 C (x.V.pushOvl (.defnInfo a.cv a.v a.hh)) N a.cv.name
+         else pure false) : WM C.CS Bool) s = .ok (true, s) :=
+  natOpGuardM_spec_bool C T hws x a s N true hst hrep hnm hty hN hm
 
 end ConLecheX86.F2.Prove.F9.PinsC

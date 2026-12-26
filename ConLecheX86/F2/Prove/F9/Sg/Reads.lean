@@ -1,5 +1,6 @@
 import ConLecheX86.F2.Prove.F9.Sg.Calls
 import ConLecheX86.F2.Prove.PinsC16.F9.PinsC.DivModPinModel
+import ConLecheX86.F2.Prove.View.NatUncertLemmas
 
 open Kraken.X64
 
@@ -39,6 +40,23 @@ theorem slotAddr_eq (S : BitVec 64) (i : Nat) : S + 8192#64 + BitVec.ofNat 64 (4
 
 /-- **The H area through the arms' view**: its 4096 slots stand for the pinned table, may be read, and a load of a
 slot gives its word. -/
+theorem lit708_rd {T : Tables2} (hP : PinsCIR A T) {S B : BitVec 64} {σ : DS A.C} {g : A.G} {lo : BitVec 64}
+    (hlo : A.LoOK g lo) (hH : VHeldR A S B σ g) :
+    ∃ lr : BitVec 64, ConLecheX86.Prove.View.NatUncertOK (A.fv σ g).base lr ∧
+      ∀ (P R : SepProp), (P ⊢ A.V S B σ g ∗ R) →
+        MemRd (Satisfies P) (S + 708#64) .W32 (ConLecheX86.F2.Prove.View.NatUncert.lrHi32 lr) := by
+  obtain ⟨x, F, hV, hS, -, -, hVeq, -, hrep, -, -, -⟩ := hP.split S B σ g lo hlo hH
+  refine ⟨x.lr, hVeq ▸ hrep.lit.2.2, fun P R hPV => ?_⟩
+  have h1 : P ⊢ ((S + 704#64) ↦₆₄ x.lr) ∗
+      ((StoreCells2 x.B S x.img ∗ T.cells S x.tv ∗ EnvCells S x.e ∗ FuelCell S x.f ∗
+        ConLecheX86.Prove.F9.PinsC.LimitCell S x.lim ∗ ConLecheX86.Prove.F9.PinsB.HCells S x.hs ∗
+        ConLecheX86.Prove.F9.PinsC.WalkArea S x.gen x.wb x.ws ∗ MemoCells S x.num) ∗ F ∗ R) := by
+    refine entails_trans hPV (entails_trans (sepConj_mono_left hV) ?_)
+    unfold QCells ConLecheX86.Prove.Store.LitCell
+    rw [hS]
+    xent
+  exact ConLecheX86.F2.Prove.View.NatUncert.lit_rd708 h1
+
 theorem slots_rd {T : Tables2} (hP : PinsCIR A T) {S B : BitVec 64} {σ : DS A.C} {g : A.G} {lo : BitVec 64}
     (hlo : A.LoOK g lo) (hH : VHeldR A S B σ g) :
     ∃ hs : List (BitVec 32), PinsOK (stOR A σ) hs ∧

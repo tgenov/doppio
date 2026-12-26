@@ -45,7 +45,7 @@ theorem consBlockRecsBare_sub (p : ConLeche.BlockShape) : ∀ (L : List (Constan
   | [], _, _ => ⟨fun _ h => h, fun _ h => nomatch h⟩
   | (cv, k) :: L, m, env => by
     obtain ⟨h1, h2⟩ := consBlockRecsBare_sub p L (m + 1)
-      ⟨.recInfo cv (p.majorIdxAt m) (p.rulePrefixAt m) false [] :: env.consts, env.tables⟩
+      ⟨.recInfo cv (p.majorIdxAt m) (p.rulePrefixAt m) false [] :: env.consts, env.tables, env.natUncert⟩
     refine ⟨fun c hc => h1 c (List.mem_cons_of_mem _ hc), fun t ht => ?_⟩
     rcases List.mem_cons.mp ht with rfl | ht
     · exact Cached.find?_isSome_of_mem (h1 _ List.mem_cons_self)
@@ -124,8 +124,11 @@ theorem blockRes_shape {pins : List NatOpPinSet} {P : Env} {block : List Constan
     have hs := StoredResT.of_wf hwf' (.inl (strLitKept_charOfNat hk))
     exact ⟨fun c hc => hs.consts c (hcm c hc), fun t ht => hs.tables t (htm t ht)⟩
   | false =>
-    obtain ⟨hpd, -, -⟩ := kind_pushes_fresh h
-    obtain ⟨hL, hQ⟩ := pushDelta_inj hpd
+    obtain ⟨⟨hpc, hpt⟩, -, -, -⟩ := kind_pushes_fresh h
+    have hL : L = declConstants (.indDecl block nP) :=
+      List.reverse_inj.mp (List.append_cancel_right hpc)
+    have hQ : Q = declTables (.indDecl block nP) :=
+      List.reverse_inj.mp (List.append_cancel_right hpt)
     simp only [declConstants, declTables, hp] at hL hQ
     have hm' := fun m hmm => And.intro (noStrE_of_resolves hk (hm m hmm).1)
       fun c hc => noStrE_of_resolves hk ((hm m hmm).2 c hc)

@@ -162,6 +162,7 @@ machine's first cache word of the name node; 0 = not declared) is M1's `Store.de
 structure EnvT where
   consts : Array CInfoH := #[]
   tables : Array ProjTableH := #[]
+  natUncert : List Name := []
   deriving Inhabited
 
 namespace EnvT
@@ -191,7 +192,11 @@ def findTableH (st : Store) (E : EnvT) (T : Handle) : Option ProjTableH :=
 def decode (st : Store) (E : EnvT) : Option Env := do
   let cs ← E.consts.toList.mapM st.decCI
   let ts ← E.tables.toList.mapM st.decPT
-  pure ⟨cs.reverse, ts.reverse⟩
+  pure ⟨cs.reverse, ts.reverse, E.natUncert⟩
+
+/-- Mark a `natOpNames` definition as uncertified (so native `Nat` reduction skips it). -/
+def markNatUncert (E : EnvT) (c : Name) : EnvT :=
+  { E with natUncert := c :: E.natUncert }
 
 end EnvT
 
@@ -242,11 +247,11 @@ def findProjV (st : Store) (V : EnvV) (T : Handle) (i : Nat) : Option ProjEntryH
 def pushOvl (V : EnvV) (c : CInfoH) : EnvV := { V with ovl := c :: V.ovl }
 
 /-- **What the view denotes**: the table's environment with the overlay's constants consed in front
-(con-leche's `FEnv.overlay new fe` = `⟨new ++ fe.env.consts, fe.env.tables⟩`). -/
+(con-leche's `FEnv.overlay new fe` = `⟨new ++ fe.env.consts, fe.env.tables, fe.env.natUncert⟩`). -/
 def decode (st : Store) (V : EnvV) : Option Env := do
   let env ← V.base.decode st
   let os ← V.ovl.mapM st.decCI
-  pure ⟨os ++ env.consts, env.tables⟩
+  pure ⟨os ++ env.consts, env.tables, env.natUncert⟩
 
 end EnvV
 

@@ -11,6 +11,10 @@ import ConLecheX86.Prove.F9.PinsC.NatOpCertify
 import ConLecheX86.Hand.F2.Prove.F9.ArmsBase2R
 import ConLecheX86.Hand.F2.Prove.F9.ArmsIface2R
 import ConLecheX86.Hand.F2.Prove.F9.PinsC.BridgeR
+import ConLecheX86.F2.Prove.View.NatUncertLemmas
+import ConLecheX86.F2.Store.WordsAt2
+import ConLecheX86.F2.Store.GivenReads
+import ConLecheX86.F2.Store.GivenWords
 
 open Kraken.X64
 
@@ -61,6 +65,7 @@ structure Keep (x : AArgsR A RecK) (cv : CValH) (v : Handle) (hh : ReducibilityH
   j7 : j < 7
   dN : (stOR A x.σ).decodeN cv.name = some N
   nN : N = natOpNames.getD j .anonymous
+  cvk : cv.name = (fvxR A x).wk.get (WkN.natOpNames.getD j .natPredName)
   guard : guardM A.C (fvxR A x) (.defnInfo cv v hh) N cv.name x.σ.core = .ok (true, x.σ.core)
   core : σ = { x.σ with core := σ.core }
   grows : A.Grows x.σ x.g σ g
@@ -73,12 +78,22 @@ def HeadRegs (x : AArgsR A RecK) (j : Nat) (t s : MachineData) : Prop :=
     s.df = false ∧ Kept t s ∧ s.regs.rbx.toBitVec = x.d.db + BitVec.ofNat 64 (32 * x.a.k) ∧
     s.regs.r12.toBitVec = x.S + BitVec.ofNat 64 (14336 + 64 * j)
 
+private theorem wkOp_name {j : Nat} (hj : j < 7) :
+    (WkN.natOpNames.getD j .natPredName).name = natOpNames.getD j .anonymous := by
+  revert j hj; decide +kernel
+
+private theorem natOp_getElem {j : Nat} (hj : j < 7) :
+    (natOpNames ++ natDivModNames)[j]? = some (natOpNames.getD j .anonymous) := by
+  revert j hj; decide +kernel
+
 def cuts (x : AArgsR A RecK) (cv : CValH) (v : Handle) (hh : ReducibilityHint) (R : SepProp) (ra : Int64)
     (t : MachineData) : Cuts (Cut (DS A.C) A.G) where
   lab
     | .entry => "nat_op_certify"
     | .subst .. => "nat_op_certify__subst"
     | .cert .. => "nat_op_certify__cert"
+    | .failIdx .. => "nat_op_certify__fail_idx"
+    | .fail .. => "nat_op_certify__fail"
   pre
     | .entry => fun s => s.regs.rsp = t.regs.rsp ∧ s.regs.rdi = t.regs.rdi ∧
         Kraken.X64.SysV.SavedRegs t s ∧ s.df = false ∧ Kept t s ∧
@@ -98,6 +113,22 @@ def cuts (x : AArgsR A RecK) (cv : CValH) (v : Handle) (hh : ReducibilityHint) (
         CertInv A.C (fvxR A x) ps σ1.core e σ.core ∧
         (∀ p ∈ ps, (A.LiveH σ p.1 ∧ ((A.C.store σ.core).decodeE p.1).isSome) ∧
           (A.LiveH σ p.2 ∧ ((A.C.store σ.core).decodeE p.2).isSome)) ∧ FrameOK fw ps
+    | .failIdx N j σ g fw => fun s =>
+        s.regs.rsp.toBitVec + 104#64 = t.regs.rsp.toBitVec ∧ s.regs.r14 = t.regs.r14 ∧ s.regs.r15 = t.regs.r15 ∧
+        s.df = false ∧ Kept t s ∧ s.regs.rbx.toBitVec = BitVec.ofNat 64 x.a.k ∧
+        j < 7 ∧ N = natOpNames.getD j .anonymous ∧
+        cv.name = (fvxR A x).wk.get (WkN.natOpNames.getD j .natPredName) ∧
+        NatPins.natOpArmHF2 A.C (fvxR A x) (.defnInfo cv v hh) cv.name x.σ.core = .ok (false, σ.core) ∧
+        σ = { x.σ with core := σ.core } ∧
+        A.Grows x.σ x.g σ g ∧ A.LoOK g x.lo ∧ A.fv σ g = fvxR A x ∧ fw.length = 9
+    | .fail N j σ g fw => fun s =>
+        s.regs.rsp.toBitVec + 104#64 = t.regs.rsp.toBitVec ∧ s.regs.r14 = t.regs.r14 ∧ s.regs.r15 = t.regs.r15 ∧
+        s.df = false ∧ Kept t s ∧ s.regs.rbx.toBitVec = x.d.db + BitVec.ofNat 64 (32 * x.a.k) ∧
+        j < 7 ∧ N = natOpNames.getD j .anonymous ∧
+        cv.name = (fvxR A x).wk.get (WkN.natOpNames.getD j .natPredName) ∧
+        NatPins.natOpArmHF2 A.C (fvxR A x) (.defnInfo cv v hh) cv.name x.σ.core = .ok (false, σ.core) ∧
+        σ = { x.σ with core := σ.core } ∧
+        A.Grows x.σ x.g σ g ∧ A.LoOK g x.lo ∧ A.fv σ g = fvxR A x ∧ fw.length = 9
   mem
     | .entry => fun s => SepProp.Satisfies ((s.regs.rsp.toBitVec ↦₆₄ ra.toBitVec) ∗
         memRegion (s.regs.rsp.toBitVec - BitVec.ofNat 64 0) 0 ∗ ((natOpCR A).pre x t.noMem ∗ R))
@@ -119,10 +150,30 @@ def cuts (x : AArgsR A RecK) (cv : CValH) (v : Handle) (hh : ReducibilityHint) (
         memRegion (s.regs.rsp.toBitVec - 8#64) 8 ∗
         memRegion x.lo ((s.regs.rsp.toBitVec - 8#64).toNat - x.lo.toNat) ∗
         (ACellsR A x.S x.B x.d σ g ∗ R))
+    | .failIdx _ _ σ g fw => fun s => SepProp.Satisfies (((s.regs.rsp.toBitVec + 104#64) ↦₆₄ ra.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 96#64) ↦₆₄ t.regs.rbx.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 88#64) ↦₆₄ t.regs.rbp.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 80#64) ↦₆₄ t.regs.r12.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 72#64) ↦₆₄ t.regs.r13.toBitVec) ∗
+        (s.regs.rsp.toBitVec ↦₆₄* fw) ∗
+        memRegion (s.regs.rsp.toBitVec - 8#64) 8 ∗
+        memRegion x.lo ((s.regs.rsp.toBitVec - 8#64).toNat - x.lo.toNat) ∗
+        (ACellsR A x.S x.B x.d σ g ∗ R))
+    | .fail _ _ σ g fw => fun s => SepProp.Satisfies (((s.regs.rsp.toBitVec + 104#64) ↦₆₄ ra.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 96#64) ↦₆₄ t.regs.rbx.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 88#64) ↦₆₄ t.regs.rbp.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 80#64) ↦₆₄ t.regs.r12.toBitVec) ∗
+        ((s.regs.rsp.toBitVec + 72#64) ↦₆₄ t.regs.r13.toBitVec) ∗
+        (s.regs.rsp.toBitVec ↦₆₄* fw) ∗
+        memRegion (s.regs.rsp.toBitVec - 8#64) 8 ∗
+        memRegion x.lo ((s.regs.rsp.toBitVec - 8#64).toNat - x.lo.toNat) ∗
+        (ACellsR A x.S x.B x.d σ g ∗ R))
   meas
     | .entry => fun _ => 100
     | .subst _ _ _ _ ps _ => fun _ => 20 - ps.length
-    | .cert _ _ _ _ _ _ e _ => fun _ => 8 - e
+    | .cert _ _ _ _ _ _ e _ => fun _ => 9 - e
+    | .failIdx .. => fun _ => 1
+    | .fail .. => fun _ => 0
 
 /-! ## The regions -/
 
@@ -207,8 +258,29 @@ theorem r_cert (N : Name) (j : Nat) (σ1 σ : DS A.C) (g : A.G) (ps : List (Hand
     obtain ⟨hm1, hres1, hg1⟩ := hp
     xrunH hk
     ·
-      xend
-      exact Or.inr ⟨giveUpAt_of GiveUp.decline h14 h15 rfl hkept, by xdrop hm⟩
+      rename_i _ hz
+      have hb : bv = false := by
+        cases bv with
+        | false => rfl
+        | true =>
+          exfalso
+          have hne := hres1.mpr rfl
+          simp only [afterCall] at hne
+          exact hne hz
+      obtain ⟨hd1, hp1⟩ := ConLecheX86.F2.Prove.F9.Arms.liftC_ok hm1
+      have hd2 : A.C.defeq (fvxR A x) 2 (ps.getD e (0, 0)).1 (ps.getD e (0, 0)).2 σ.core = .ok (false, p.1.core) := by
+        rw [← hb, ← hkp.fv]; exact hd1
+      have hg1' : A.Grows σ g { σ with core := p.1.core } p.2 := by
+        have h := hg1; rw [hp1] at h; exact h
+      have hfv1 := hFL σ g p.1.core p.2 hg1'
+      have hc := certInv_fail hcert hlt' hd2
+      have hrun := natOpArmH_run_cert_false hkp.dN hkp.guard hsub hc
+      xcut (.fail N j p.1 p.2 fw)
+      · exact ⟨hsp, h14, h15, rfl, hkept, hbx, hkp.j7, hkp.nN, hkp.cvk, hrun, core_trans hkp.core hp1,
+          A.grows_trans hkp.grows hg1, A.lo_grows _ _ _ _ _ hg1 hkp.lo, by rw [hp1, hfv1, hkp.fv], hfl⟩
+      · xnorm_at hm
+        xsep hm
+      · lia
     ·
       rename_i _ hnz
       have hb : bv = true := by
@@ -222,7 +294,7 @@ theorem r_cert (N : Name) (j : Nat) (σ1 σ : DS A.C) (g : A.G) (ps : List (Hand
         have h := hg1; rw [hp1] at h; exact h
       have hfv1 := hFL σ g p.1.core p.2 hg1'
       xcut (.cert N j σ1 p.1 p.2 ps (e + 1) fw)
-      · refine ⟨⟨hsp, h14, h15, rfl, hkept, hbx, h12⟩, ⟨hkp.j7, hkp.dN, hkp.nN, hkp.guard, core_trans hkp.core hp1,
+      · refine ⟨⟨hsp, h14, h15, rfl, hkept, hbx, h12⟩, ⟨hkp.j7, hkp.dN, hkp.nN, hkp.cvk, hkp.guard, core_trans hkp.core hp1,
           A.grows_trans hkp.grows hg1, A.lo_grows _ _ _ _ _ hg1 hkp.lo, ?_⟩, ?_, h13, by lia, h7, hsub,
           certInv_step hcert hlt' hd2,
           fun q hq => ⟨⟨A.live_grows hg1 (hlive q hq).1.1, A.dec_grows hg1 (hlive q hq).1.2⟩,
@@ -249,7 +321,9 @@ theorem r_cert (N : Name) (j : Nat) (σ1 σ : DS A.C) (g : A.G) (ps : List (Hand
       hkp.grows ?_
     · show s.regs.rsp.toBitVec + 112#64 = _
       rw [← hsp]; ((try simp -implicitDefEqProofs only [bitvec_to_nat] at *) <;> lia)
-    · simp only [hrec, defnCI]
+    · simp only [natOpMR, hrec]
+      unfold ConLecheX86.F2.Prove.F9.Arms.natOpRun
+      dsimp only
       rw [hK]
       unfold liftC
       rw [show (CInfoH.defnInfo cv v hh).cv.name = cv.name from rfl, hrun]
@@ -531,7 +605,7 @@ theorem r_subst (N : Name) (j : Nat) (σ : DS A.C) (g : A.G) (ps : List (Handle 
       (ps ++ [(s2.regs.rax.toBitVec.toNat, s3.regs.rax.toBitVec.toNat)])
       (fw.set ps.length (putW (putW (fw.getD ps.length 0#64) 0 .W32 (BitVec.setWidth 32 s2.regs.rax.toBitVec)) 4
         .W32 (BitVec.setWidth 32 s3.regs.rax.toBitVec))))
-    · refine ⟨⟨hsp, h14, h15, rfl, hkept, hbx, h12⟩, ⟨hkp.j7, hkp.dN, hkp.nN, hkp.guard,
+    · refine ⟨⟨hsp, h14, h15, rfl, hkept, hbx, h12⟩, ⟨hkp.j7, hkp.dN, hkp.nN, hkp.cvk, hkp.guard,
         core_trans (core_trans hkp.core rfl) rfl, A.grows_trans hkp.grows hgr12, hlog2, ?_⟩, ?_, h13, ?_, hsub',
         ?_, hfw', hvE'⟩
       · rw [hfvg2, hfvg1, hkp.fv]
@@ -569,7 +643,7 @@ theorem r_subst (N : Name) (j : Nat) (σ : DS A.C) (g : A.G) (ps : List (Handle 
     obtain ⟨g', hcl, hgr, hfvg, hlog⟩ :=
       hchk1 x1 ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _, rfl, rfl, rfl, rfl⟩ hrep1
     xcut (.cert N j σ σ g' ps 0 fw)
-    · refine ⟨⟨hsp, h14, h15, hdf, hkept, hbx, h12⟩, ⟨hkp.j7, hkp.dN, hkp.nN, hkp.guard, hkp.core,
+    · refine ⟨⟨hsp, h14, h15, hdf, hkept, hbx, h12⟩, ⟨hkp.j7, hkp.dN, hkp.nN, hkp.cvk, hkp.guard, hkp.core,
         A.grows_trans hkp.grows hgr, hlog, by rw [hfvg, hkp.fv]⟩, ?_, h13.trans (by rw [hpl']), Nat.zero_le _,
         by lia, subInv_stop hsub hge', certInv_start _ _ _,
         fun q hq => ⟨⟨A.live_grows hgr (hlive q hq).1.1, A.dec_grows hgr (hlive q hq).1.2⟩,
@@ -620,8 +694,8 @@ theorem r_entry : (cuts A x cv v hh (NatOpTblCells ∗ R) ra t).Region
     have h := hmem
     simp only [natOpCR, amCR, ACellsR, MachineData.noMem] at h
     exact vheld_ofR A h (by xent)
-  obtain ⟨x1, F1, hV1, hS1, hB1, hst1, hfv1, hlo1, hrep1, hacc1, hchk1, -⟩ :=
-    hP.split x.S x.B x.σ x.g x.lo hlo0 hH
+  obtain ⟨x1, F1, hV1, hS1, hB1, hst1, hfv1, hlo1, hrep1, hacc1, hflags1, hchk1, -⟩ :=
+    hP.splitNatOp x.S x.B x.σ x.g x.lo hlo0 hH
   have hQA := hacc1 hA
   have hhl : x1.hs.length = 4096 := hrep1.pins.1
   have hopen : NatOpTblCells ∗ A.V x.S x.B x.σ x.g ⊢ NatOpTblCells ∗ (QCells x1 ∗ F1) :=
@@ -663,7 +737,7 @@ theorem r_entry : (cuts A x cv v hh (NatOpTblCells ∗ R) ra t).Region
     simp only [natOpGuardC, qC, sigNOG, callEntry, MachineData.noMem, Reg64s.get64, Reg64s.set64]
     refine ⟨by rw [h14S, hS1], by rw [h15B, hB1],
       ⟨hS1.symm, hdiS, hk32, hkn, hshape, by rw [hrec] at hrecat; exact hrecat, hnn, hnt,
-        (by obtain ⟨-, hs, -, -⟩ := hrok; obtain ⟨-, -, -, -, ht, -, -⟩ := hs; exact ht)⟩, hrep1, ?_⟩
+        (by obtain ⟨-, hs, -, -⟩ := hrok; obtain ⟨-, -, -, -, ht, -, -⟩ := hs; exact ht), hflags1⟩, hrep1, ?_⟩
     show x1.lo.toNat + nogNeed ≤ (s.regs.rsp.toBitVec - 104#64 - 8#64).toNat
     rw [hlo1, nogNeed, hcall8, hr112]
     lia
@@ -710,9 +784,46 @@ theorem r_entry : (cuts A x cv v hh (NatOpTblCells ∗ R) ra t).Region
   bv_hiddenK (xstep 2)
   all_goals bv_pruneK
   ·
-    xend
-    exact Or.inr ⟨giveUpAt_of GiveUp.decline h14t' h15t' (by first | rfl | exact hdf | assumption) hkept,
-      by xdrop hm⟩
+    rename_i haf hz
+    have hbf : b = false := by
+      rcases b with _ | _
+      · rfl
+      · exfalso
+        have h1 : s2.regs.rax.toBitVec = 1#64 := hb
+        rw [h1] at hz
+        simp at hz
+    obtain ⟨g', hcl, hgr, hfvg, hlog⟩ := hchk1 x1' hcs hrep1'
+    have hguard : guardM A.C (fvxR A x) (.defnInfo cv v hh) (natOpNames.getD j Name.anonymous) cv.name
+        x.σ.core = .ok (false, x.σ.core) := by
+      have hg2 := hGS x1 ⟨x.S, x.d, x.a.k, cv, v, hh⟩ x.σ.core (natOpNames.getD j Name.anonymous) false
+        hst1.symm hrep1 hnn hnt hdN (by rw [← hbf]; exact hmodel)
+      rw [hfv1] at hg2
+      exact hg2
+    have hrun := natOpArmH_run_guard_false (by simpa [stOR, hst1] using hdN) hguard
+    have hcvk : cv.name = (fvxR A x).wk.get (WkN.natOpNames.getD j .natPredName) := by
+      have hd2 : x1.st.decodeN ((fvxR A x).wk.get (WkN.natOpNames.getD j .natPredName)) =
+          some (natOpNames.getD j .anonymous) := by
+        rw [fvxR, ← hfv1, ← wkOp_name hj7]; exact hrep1.okv.wk _
+      exact ConLecheX86.Link.decodeN_inj hrep1.img.wf hdN hd2
+    simp only [sigNOG]
+    xcut (.failIdx (natOpNames.getD j Name.anonymous) j x.σ g' fw)
+    · refine ⟨by rw [← hsp], h14t', h15t',
+        by first | rfl | exact hdf | assumption, hkept, ?_, hj7, rfl, hcvk, hrun, rfl, hgr, hlog,
+        hfvg, hfwl⟩
+      show BitVec.setWidth 64 (BitVec.setWidth 32 s.regs.rdi.toBitVec) = BitVec.ofNat 64 x.a.k
+      apply BitVec.eq_of_toNat_eq
+      rw [hdiS]
+      simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+      lia
+    · refine Satisfies.mono (entails_trans
+        (Q := (NatOpTblCells ∗ (QCells x1' ∗ F1)) ∗ ?fFr) ?fA ?fB) hm
+      case fA => xnormt; xent
+      case fB =>
+        refine entails_trans (sepConj_mono_left (sepConj_mono_right hcl)) ?_
+        rw [show ACellsR A x.S x.B x.d x.σ g' = DeclCells x.S x.d ∗ A.V x.S x.B x.σ g' from rfl]
+        rw [hlo1, hbxt, hbpt, h12t', h13t']
+        xnormt
+        xent
   ·
     rename_i haf hnz
     have hbt : b = true := by
@@ -756,7 +867,7 @@ theorem r_entry : (cuts A x cv v hh (NatOpTblCells ∗ R) ra t).Region
     obtain ⟨hcount, -⟩ := hea
     have hguard : guardM A.C (fvxR A x) (.defnInfo cv v hh) (natOpNames.getD j Name.anonymous) cv.name
         x.σ.core = .ok (true, x.σ.core) := by
-      have hg2 := hGS x1 ⟨x.S, x.d, x.a.k, cv, v, hh⟩ x.σ.core (natOpNames.getD j Name.anonymous)
+      have hg2 := hGS x1 ⟨x.S, x.d, x.a.k, cv, v, hh⟩ x.σ.core (natOpNames.getD j Name.anonymous) true
         hst1.symm hrep1 hnn hnt hdN (by rw [← hbt]; exact hmodel)
       rw [hfv1] at hg2
       exact hg2
@@ -771,7 +882,7 @@ theorem r_entry : (cuts A x cv v hh (NatOpTblCells ∗ R) ra t).Region
       xcut (.subst (natOpNames.getD j Name.anonymous) j x.σ g' [] fw)
       · refine ⟨⟨by rw [← hsp]; ((try simp -implicitDefEqProofs only [bitvec_to_nat] at *) <;> lia), h14t', h15t',
             by first | rfl | exact hdf | assumption, hkept, ?_, ?_⟩,
-          ⟨hj7, by rw [← hst1]; exact hdN, rfl, hguard, rfl, hgr, hlog, hfvg⟩, rfl, ?_,
+          ⟨hj7, by simpa [stOR, hst1] using hdN, rfl, ?_, hguard, rfl, hgr, hlog, hfvg⟩, rfl, ?_,
           Nat.zero_le _, subInv_start _ _ _ _, by intro p hp; simp at hp,
           ⟨hfwl, fun i hi => absurd hi (Nat.not_lt_zero i)⟩, ⟨wv, hwv⟩⟩
         ·
@@ -789,6 +900,11 @@ theorem r_entry : (cuts A x cv v hh (NatOpTblCells ∗ R) ra t).Region
           congr 1
           apply BitVec.eq_of_toNat_eq
           rw [BitVec.toNat_setWidth, tbl_dat hj7, BitVec.toNat_ofNat]
+        ·
+          have hd2 : x1.st.decodeN ((fvxR A x).wk.get (WkN.natOpNames.getD j .natPredName)) =
+              some (natOpNames.getD j .anonymous) := by
+            rw [fvxR, ← hfv1, ← wkOp_name hj7]; exact hrep1.okv.wk _
+          exact ConLecheX86.Link.decodeN_inj hrep1.img.wf hdN hd2
         ·
           show BitVec.setWidth 64 (x1'.hs.getD (eqnBase j) 0#32) =
             BitVec.ofNat 64 (natOpEquations 0 (natOpNames.getD j Name.anonymous)).length
@@ -815,6 +931,252 @@ theorem r_entry : (cuts A x cv v hh (NatOpTblCells ∗ R) ra t).Region
 
 end Regions
 
+omit [XHost] in
+theorem fail_flag_val (us : List (BitVec 32)) (c : Nat) :
+    (BitVec.setWidth 32 (BitVec.setWidth 8 (us.getD (c + 5) 0#32)) &&& 31#32) =
+      BitVec.ofNat 32 ((u64At us (c + 4) >>> 32).toNat % 32) := by
+  have hu : (u64At us (c + 4)).toNat = (us.getD (c + 4) 0#32).toNat + (us.getD (c + 5) 0#32).toNat * 2 ^ 32 :=
+    ConLecheX86.Prove.Store.toNat_u64AtU us (c + 4)
+  have h0 := (us.getD (c + 4) 0#32).isLt
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_and, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
+    Nat.shiftRight_eq_div_pow, Nat.reducePow, Nat.reduceMod]
+  rw [show (31 : Nat) = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  simp only [Nat.reducePow] at hu h0 ⊢
+  lia
+
+omit [XHost] in
+theorem fail_shl_bit {j : Nat} (hj : j < 7) :
+    (1#32 <<< ((BitVec.extractLsb' 0 8 (BitVec.setWidth 64 (BitVec.ofNat 32 (8 + j) - 8#32))).toNat &&& 31)) =
+      (1#32 <<< j) := by
+  revert j hj
+  decide +kernel
+
+omit [XHost] in
+theorem fail_name_bound {st : Store} {img : StoreImg2} (hok : StoreImgOK2 st img) {c : Nat} {v : NodeN}
+    (hv : st.node? c = some (.n v)) : c + 6 ≤ img.us.length := by
+  obtain ⟨ent, hent, hev⟩ := ConLecheX86.Prove.Store.node?_eq_some hv
+  have h1 := hok.wf2.span c ent hent
+  rw [hev] at h1
+  have hu : Node.units (.n v) = 2 * Node.words (.n v) := rfl
+  have h3 : 3 ≤ Node.words (.n v) := by cases v <;> simp [Node.words]
+  have h4 := hok.wf2.top_le
+  have h6 := hok.arena.len
+  rw [hu] at h1
+  (try simp only [Handle] at h1 ⊢)
+  lia
+
+section FailRegion
+
+variable {A} {T : Tables2} {k : Nat} (hk : XInfixAt ConLecheX86.Prove.F9.PinsC.NatOpCertify.code k)
+  (hK : ∀ wk V ci, A.K.natOpArmH wk V ci = NatPins.natOpArmHF2 A.C V ci ci.cv.name)
+  (hP : PinsCIR A T)
+  (x : AArgsR A RecK) (cv : CValH) (v : Handle) (hh : ReducibilityHint) (hrec : x.a.r = .defnDecl cv v hh)
+  (R : SepProp) (ra : Int64) (t : MachineData) (hargs : (natOpCR A).args x t) (hacc : (natOpCR A).acc x t)
+  (hal : t.regs.rsp.toBitVec.toNat % 16 = 8)
+
+include hk hrec hargs hacc hal in
+/-- The index-to-pointer preamble (`nat_op_certify__fail_idx`): turns `rbx = k` into `rbx = db + 32*k` and falls into `__fail`. -/
+theorem r_failIdx (N : Name) (j : Nat) (σ : DS A.C) (g : A.G) (fw : List (BitVec 64)) :
+    (cuts A x cv v hh R ra t).Region ((natOpCR A).Outcome 0 x R ra t) (.failIdx N j σ g fw) := by
+  xenter hk
+  obtain ⟨hsp, h14, h15, hdf, hkept, hbx, hj7, hN, hcvk, hrun, hcore, hgrows, hlo, hfv, hfl⟩ := hpre
+  obtain ⟨h14t, -, ⟨⟨-, hk32, -⟩, -⟩, -⟩ := hargs
+  obtain ⟨⟨-, hdacc⟩, -⟩ := hacc
+  have h14S : s.regs.r14.toBitVec = x.S := by rw [h14]; exact h14t
+  have hdb : X86WP.RdOK (s.regs.r14.toBitVec + 1080#64) 8 := by
+    rw [h14S]
+    refine X86WP.RdOK.within_wr hdacc.1 ?_
+    rw [X86WP.bv_add_sub_cancel_left]
+    simp only [BitVec.toNat_ofNat]
+    lia
+  simp only [ACellsR, DeclCells]
+  rw [show x.S + 1080#64 = s.regs.r14.toBitVec + 1080#64 by rw [h14S]]
+  xrunH hk
+  xcut (.fail N j σ g fw)
+  · refine ⟨hsp, h14, h15, hdf, hkept, ?_, hj7, hN, hcvk, hrun, hcore, hgrows, hlo, hfv, hfl⟩
+    show x.d.db + (s.regs.rbx.toBitVec <<< 5) = x.d.db + BitVec.ofNat 64 (32 * x.a.k)
+    congr 1
+    apply BitVec.eq_of_toNat_eq
+    rw [hbx]
+    simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat]
+    lia
+  · simp only [ACellsR, DeclCells]
+    rw [show x.S + 1080#64 = s.regs.r14.toBitVec + 1080#64 by rw [h14S]]
+    xsep hm
+
+private theorem wpS_wr_all {p : Program} {Q : MachineData → Prop} {E : Int64 → MachineData → Prop}
+    {s : MachineData} {P F : SepProp} {S lr : BitVec 64} (h : P ⊢ ((S + 704#64) ↦₆₄ lr) ∗ F)
+    (k : (∀ v32 : BitVec 32, X86WP.MemWr (Satisfies P) (S + 708#64) .W32 v32
+      (Satisfies (((S + 704#64) ↦₆₄ X86WP.Heap.putW lr 4 .W32 v32) ∗ F))) → X86WP.wpS p Q E s (Satisfies P)) :
+    X86WP.wpS p Q E s (Satisfies P) :=
+  k (fun _ => ConLecheX86.F2.Prove.View.NatUncert.lit_wr708 h)
+
+include hk hK hP hrec hargs hacc hal in
+set_option maxHeartbeats 8000000 in
+/-- The failure path (`nat_op_certify__fail`): marks the op's bit in `708(%r14)` and returns cleanly. -/
+theorem r_fail (N : Name) (j : Nat) (σ : DS A.C) (g : A.G) (fw : List (BitVec 64)) :
+    (cuts A x cv v hh R ra t).Region ((natOpCR A).Outcome 0 x R ra t) (.fail N j σ g fw) := by
+  xenter hk
+  obtain ⟨hsp, h14, h15, hdf, hkept, hbx, hj7, hN, hcvk, hrun, hcore, hgrows, hlo, hfv, hfl⟩ := hpre
+  obtain ⟨h14t, h15t, ⟨⟨-, hk32, hkn, hshape, hrecat, hreclive⟩, -⟩, hlo0, hneed⟩ := hargs
+  obtain ⟨⟨hA, hdacc⟩, hsa⟩ := hacc
+  simp only [calleeNeed] at hneed
+  have h14S : s.regs.r14.toBitVec = x.S := by rw [h14]; exact h14t
+  have h15B : s.regs.r15.toBitVec = x.B := by rw [h15]; exact h15t
+  have hrt := t.regs.rsp.toBitVec.isLt
+  have hroom : x.lo.toNat + 112 ≤ t.regs.rsp.toBitVec.toNat := by lia
+  have hsr : X86WP.RdOK s.regs.rsp.toBitVec 112 := by
+    have h := (hsa.guard (slack := 112) hroom).1
+    refine h.within ?_
+    rw [show s.regs.rsp.toBitVec - (t.regs.rsp.toBitVec - BitVec.ofNat 64 112) = 8#64 by rw [← hsp]; ((try simp -implicitDefEqProofs only [bitvec_to_nat] at *) <;> lia)]
+    decide
+  rw [hrec] at hrecat hreclive
+  obtain ⟨-, ⟨hnm, -, -⟩, -, -⟩ := hrecat
+  have hdw : 4 * x.a.k + 4 ≤ x.d.dw.length := by obtain ⟨h1, h2, h3⟩ := hshape; lia
+  have hwin := words64_window x.d.db x.d.dw (4 * x.a.k) 4 hdw s.regs.rbx.toBitVec (by
+    rw [hbx, show 8 * (4 * x.a.k) = 32 * x.a.k by lia])
+  have hH : VHeldR A x.S x.B σ g := by
+    have h := hmem
+    simp only [ACellsR] at h
+    exact vheld_ofR A h (by xent)
+  obtain ⟨x1, F1, hV1, hS1, hB1, hst1, hfv1, hlo1, hrep1, hacc1, hflags1, -, hmark1⟩ :=
+    hP.splitNatOp x.S x.B σ g x.lo hlo hH
+  have hQA := hacc1 hA
+  have hB15r : X86WP.RdOK s.regs.r15.toBitVec (4 * x1.img.us.length) := by
+    rw [h15B, ← hB1]; exact hQA.1.2.1
+  have hL708r : X86WP.RdOK (s.regs.r14.toBitVec + 708#64) 4 := by
+    rw [h14S]; exact (X86WP.RdOK.of_wr hdacc.1).sub 708 4 (by decide)
+  have hL708w : X86WP.WrOK (s.regs.r14.toBitVec + 708#64) 4 := by
+    rw [h14S]; exact hdacc.1.sub 708 4 (by decide)
+  have hbxr : X86WP.RdOK (s.regs.rbx.toBitVec + 8#64) 4 := by
+    rw [hbx, BitVec.add_assoc]
+    have := hdacc.2.1.sub (32 * x.a.k + 8) 4 (by lia)
+    rwa [show BitVec.ofNat 64 (32 * x.a.k) + 8#64 = BitVec.ofNat 64 (32 * x.a.k + 8) by
+      change BitVec.ofNat 64 (32 * x.a.k) + BitVec.ofNat 64 8 = _; rw [BitVec.ofNat_add_ofNat]]
+  have hd1 : x1.st.decodeN cv.name = some N := by
+    rw [hcvk, ← hfv, ← hfv1, hN, ← wkOp_name hj7]
+    exact hrep1.okv.wk _
+  have hcv_slot : cv.name = ConLecheX86.Prove.F9.PinsC.hslot x1.hs (27 + j) := by
+    have hd2 : x1.st.decodeN (ConLecheX86.Prove.F9.PinsC.hslot x1.hs (27 + j)) = some N := by
+      rw [hN]; exact ConLecheX86.Prove.F9.PinsC.dec_ops hrep1.pins (natOp_getElem hj7)
+    exact ConLecheX86.Link.decodeN_inj hrep1.img.wf hd1 hd2
+  have hcv_node : ∃ nv, x1.st.node? cv.name = some (.n nv) := by
+    unfold Store.decodeN at hd1
+    rcases hv : x1.st.viewN? cv.name with _ | nv
+    · rw [hv] at hd1; simp at hd1
+    · exact ⟨nv, ConLecheX86.Link.node?_of_viewN hv⟩
+  obtain ⟨nv, hnv⟩ := hcv_node
+  have hcv6 : cv.name + 6 ≤ x1.img.us.length := fail_name_bound hrep1.img hnv
+  have hcv_flag : (u64At x1.img.us (cv.name + 4) >>> 32).toNat % 32 = 8 + j := by
+    rw [hcv_slot]; exact hflags1 ⟨j, by lia⟩
+  have hdw1 : (BitVec.setWidth 64 (BitVec.setWidth 32 (((x.d.dw.drop (4 * x.a.k)).take 4).getD 1 0#64))).toNat = cv.name := by
+    rw [getD_take_drop _ _ _ _ _ (by decide) hdw, BitVec.toNat_setWidth, BitVec.toNat_setWidth,
+      Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide))]
+    exact hnm
+  have hdw6 : (BitVec.setWidth 64 (BitVec.setWidth 32 (((x.d.dw.drop (4 * x.a.k)).take 4).getD 1 0#64))).toNat + 6 ≤
+      x1.img.us.length := by rw [hdw1]; exact hcv6
+  refine wpS_ent (P' := ((s.regs.rsp.toBitVec + 104#64) ↦₆₄ ra.toBitVec) ∗
+      ((s.regs.rsp.toBitVec + 96#64) ↦₆₄ t.regs.rbx.toBitVec) ∗
+      ((s.regs.rsp.toBitVec + 88#64) ↦₆₄ t.regs.rbp.toBitVec) ∗
+      ((s.regs.rsp.toBitVec + 80#64) ↦₆₄ t.regs.r12.toBitVec) ∗
+      ((s.regs.rsp.toBitVec + 72#64) ↦₆₄ t.regs.r13.toBitVec) ∗
+      (s.regs.rsp.toBitVec ↦₆₄* fw) ∗
+      memRegion (s.regs.rsp.toBitVec - 8#64) 8 ∗
+      memRegion x.lo ((s.regs.rsp.toBitVec - 8#64).toNat - x.lo.toNat) ∗
+      ((DeclCells x.S x.d ∗ (QCells x1 ∗ F1)) ∗ R)) ?_ ?_
+  · refine sepConj_mono_right (sepConj_mono_right (sepConj_mono_right (sepConj_mono_right
+      (sepConj_mono_right (sepConj_mono_right (sepConj_mono_right (sepConj_mono_right
+        (sepConj_mono_left (sepConj_mono_right hV1)))))))))
+  simp only [DeclCells, QCells, StoreCells2, ConLecheX86.Prove.Store.LitCell]
+  rw [hwin, hS1, hB1, ← h14S, ← h15B]
+  refine ConLecheX86.F2.Store.Given.wpS_rd
+    (ConLecheX86.F2.Store.Given.wd_lo (a := s.regs.rbx.toBitVec) (ws := (x.d.dw.drop (4 * x.a.k)).take 4)
+      (ea := s.regs.rbx.toBitVec + 8#64) (j := 1) (by xent)
+      (by simp only [X86WP.bv_add_sub_cancel_left]; decide)
+      (by rw [List.length_take, List.length_drop]; lia))
+    (fun hrd8 => ?_)
+  xstep 1
+  refine ConLecheX86.F2.Store.Given.wpS_rd
+    (ConLecheX86.F2.Store.Given.rd_low8 20 5 (by xent) rfl (by rw [hdw1]; lia))
+    (fun hrd20 => ?_)
+  xstep 5
+  refine ConLecheX86.F2.Store.Given.wpS_rd (ConLecheX86.F2.Prove.View.NatUncert.lit_rd708 (by xent)) (fun hd708 => ?_)
+  refine wpS_wr_all (by xent) (fun hw708 => ?_)
+  -- Now at `orl %eax, 708(%r14)` followed by `nat_op_certify__done`
+  xrunH hk
+  xend
+  have hput : X86WP.Heap.putW x1.lr 4 .W32
+      (ConLecheX86.F2.Prove.View.NatUncert.lrHi32 x1.lr |||
+        1#32 <<< ((BitVec.extractLsb' 0 8 (BitVec.setWidth 64
+          ((BitVec.setWidth 32 (BitVec.setWidth 8 (x1.img.us.getD
+            ((BitVec.setWidth 64 (BitVec.setWidth 32 (((x.d.dw.drop (4 * x.a.k)).take 4).getD 1 0#64))).toNat + 5)
+            0#32)) &&& 31#32) - 8#32))).toNat &&& 31)) =
+      ConLecheX86.Prove.View.setNatUncertBit x1.lr j := by
+    rw [fail_flag_val, hdw1, hcv_flag, fail_shl_bit hj7]
+    exact ConLecheX86.F2.Prove.View.NatUncert.putW_hi32_or x1.lr hj7
+  obtain ⟨g', hcl, hgr', -, -⟩ := hmark1 x1 j hj7
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _, rfl, rfl, rfl, rfl⟩ hrep1
+  rw [← hN] at hcl hgr'
+  unfold natOpCR
+  refine amC_retR A (v := ()) (σ' := { σ with env := σ.env.markNatUncert N }) (g' := g') ?_ hdf
+    ⟨rfl, rfl, rfl, rfl, h14, h15⟩ hkept ?_ trivial (A.grows_trans hgrows hgr') ?_
+  · show s.regs.rsp.toBitVec + 112#64 = _
+    rw [← hsp]; ((try simp -implicitDefEqProofs only [bitvec_to_nat] at *) <;> lia)
+  · simp only [natOpMR, hrec]
+    unfold ConLecheX86.F2.Prove.F9.Arms.natOpRun
+    dsimp only
+    rw [hK]
+    unfold liftC
+    rw [show (CInfoH.defnInfo cv v hh).cv.name = cv.name from rfl, hrun]
+    dsimp only
+    have hcore_dec : (A.C.store ({ x.σ with core := σ.core } : DS A.C).core).decodeN cv.name = some N := by
+      simpa [hst1, stOR] using hd1
+    rw [hcore_dec]
+    congr 2
+    rw [hcore]
+  · rw [stack_layout x.lo t.regs.rsp.toBitVec hroom, ← hsp]
+    rw [hput] at hm
+    have hreg : ((s.regs.rsp.toBitVec + 96#64) ↦₆₄ t.regs.rbx.toBitVec ∗
+        ((s.regs.rsp.toBitVec + 88#64) ↦₆₄ t.regs.rbp.toBitVec ∗
+        ((s.regs.rsp.toBitVec + 80#64) ↦₆₄ t.regs.r12.toBitVec ∗
+        ((s.regs.rsp.toBitVec + 72#64) ↦₆₄ t.regs.r13.toBitVec ∗
+        (s.regs.rsp.toBitVec ↦₆₄* fw))))) ⊢
+        (memRegion (s.regs.rsp.toBitVec + 96#64) 8 ∗
+        (memRegion (s.regs.rsp.toBitVec + 88#64) 8 ∗
+        (memRegion (s.regs.rsp.toBitVec + 80#64) 8 ∗
+        (memRegion (s.regs.rsp.toBitVec + 72#64) 8 ∗
+        memRegion s.regs.rsp.toBitVec 72)))) := by
+      have hfw72 : (s.regs.rsp.toBitVec ↦₆₄* fw) ⊢ memRegion s.regs.rsp.toBitVec 72 := by
+        have := words_region s.regs.rsp.toBitVec fw (by lia)
+        rwa [hfl] at this
+      exact sepConj_mono (pointsTo64_memRegion _ _) (sepConj_mono (pointsTo64_memRegion _ _)
+        (sepConj_mono (pointsTo64_memRegion _ _) (sepConj_mono (pointsTo64_memRegion _ _) hfw72)))
+    refine Satisfies.mono (entails_trans (Q := ((QCells { x1 with
+        V := { x1.V with base := x1.V.base.markNatUncert N },
+        env := x1.env.markNatUncert N,
+        lr := ConLecheX86.Prove.View.setNatUncertBit x1.lr j } ∗ F1) ∗
+        ((s.regs.rsp.toBitVec + 96#64) ↦₆₄ t.regs.rbx.toBitVec ∗
+        ((s.regs.rsp.toBitVec + 88#64) ↦₆₄ t.regs.rbp.toBitVec ∗
+        ((s.regs.rsp.toBitVec + 80#64) ↦₆₄ t.regs.r12.toBitVec ∗
+        ((s.regs.rsp.toBitVec + 72#64) ↦₆₄ t.regs.r13.toBitVec ∗
+        (s.regs.rsp.toBitVec ↦₆₄* fw)))))) ∗ ?fr) ?ha ?hb) hm
+    case ha =>
+      simp only [QCells, StoreCells2, ConLecheX86.Prove.Store.LitCell]
+      rw [hS1, hB1, ← h14S, ← h15B]
+      xnormt
+      xent
+    case hb =>
+      refine entails_trans (sepConj_mono_left (sepConj_mono hcl hreg)) ?_
+      rw [show ACellsR A x.S x.B x.d { σ with env := σ.env.markNatUncert N } g' =
+        DeclCells x.S x.d ∗ A.V x.S x.B { σ with env := σ.env.markNatUncert N } g' from rfl]
+      simp only [DeclCells]
+      rw [hwin, ← h14S]
+      xnormt
+      xent
+
+end FailRegion
+
 theorem natOpCertify_meets_code {k : Nat} (T : Tables2) (hk : XInfixAt ConLecheX86.Prove.F9.PinsC.NatOpCertify.code k)
     (hK : ∀ wk V ci, A.K.natOpArmH wk V ci = NatPins.natOpArmHF2 A.C V ci ci.cv.name)
     (hP : PinsCIR A T) (hL : CoreLaws A.C) (hFL : FvLiftQ A) (hGS : GuardSpec A.C T)
@@ -836,6 +1198,12 @@ theorem natOpCertify_meets_code {k : Nat} (T : Tables2) (hk : XInfixAt ConLecheX
         (fun _ h => amXC_outcomeR A h)
       | .cert N j σ1 σ g ps e fw => region_mono (post := (natOpCR A).Outcome 0 x (NatOpTblCells ∗ R) ra t)
         (r_cert hk hK hFL hD x cv v hh hrec (NatOpTblCells ∗ R) ra t hargs hacc hal N j σ1 σ g ps e fw)
+        (fun _ h => amXC_outcomeR A h)
+      | .failIdx N j σ g fw => region_mono (post := (natOpCR A).Outcome 0 x (NatOpTblCells ∗ R) ra t)
+        (r_failIdx hk x cv v hh hrec (NatOpTblCells ∗ R) ra t hargs hacc hal N j σ g fw)
+        (fun _ h => amXC_outcomeR A h)
+      | .fail N j σ g fw => region_mono (post := (natOpCR A).Outcome 0 x (NatOpTblCells ∗ R) ra t)
+        (r_fail hk hK hP x cv v hh hrec (NatOpTblCells ∗ R) ra t hargs hacc hal N j σ g fw)
         (fun _ h => amXC_outcomeR A h))
     .entry rfl ⟨rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, hdf, ⟨rfl, rfl, rfl, rfl⟩, hal⟩ hmem
 

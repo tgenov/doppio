@@ -142,7 +142,7 @@ theorem r_wc {k : Nat} (hk : XInfixAt code k) (hRn : ConLecheX86.F2.Prove.F7.Red
           have hnil : ls = [] := ConLecheX86.F2.Prove.F7.ReduceNat.ls_nil_of_zero hok hus hrU hz0
           clear hz0
           subst hnil
-          have hF := hRn y.fe x1 σ1 hrep1
+          have hF := (hRn y.fe x1 σ1 hrep1).1
           have hrC : (BitVec.setWidth 64 (x1.img.us.getD (r2.toNat + 2) 0#32)).toNat = c := by
             rw [hr2]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hcn32
           generalize BitVec.setWidth 64 (x1.img.us.getD (r2.toNat + 2) 0#32) = rC at hrC ⊢
@@ -225,7 +225,7 @@ theorem r_wc {k : Nat} (hk : XInfixAt code k) (hRn : ConLecheX86.F2.Prove.F7.Red
         have hnil : ls = [] := ConLecheX86.F2.Prove.F7.ReduceNat.ls_nil_of_zero hok hus hrU hz0
         clear hz0
         subst hnil
-        have hF := hRn y.fe x1 σ1 hrep1
+        have hF := (hRn y.fe x1 σ1 hrep1).1
         have hrC : (BitVec.setWidth 64 (x1.img.us.getD (r1.toNat + 2) 0#32)).toNat = c := by
           rw [hr1]; exact ConLecheX86.Prove.Store.unit_val hu23.1 hcn32
         generalize BitVec.setWidth 64 (x1.img.us.getD (r1.toNat + 2) 0#32) = rC at hrC ⊢

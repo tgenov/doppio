@@ -57,7 +57,19 @@ theorem defnM_inlR {cv : CValH} {v : Handle} {hint : ReducibilityHint} {σ σ' :
               · cases h4; rfl
             have e3 : σ3.inl = σ2.inl := by
               split at h3
-              · exact liftC_inl h3
+              · unfold natOpStep at h3
+                cases hl : liftC C (K.natOpArmH σ2.wk (EnvV.ofT σ2.env σ2.wk) (.defnInfo cv v hint)) σ2 with
+                | error _ => rw [hl] at h3; cases h3
+                | ok r =>
+                  rw [hl] at h3
+                  rcases r with ⟨ok, σ3'⟩
+                  cases ok with
+                  | true => cases h3; exact liftC_inl hl
+                  | false =>
+                    dsimp only at h3
+                    cases hd : (C.store σ3'.core).decodeN cv.name with
+                    | none => rw [hd] at h3; cases h3
+                    | some N => rw [hd] at h3; cases h3; dsimp only; exact liftC_inl hl
               · cases h3; rfl
             rw [installH_inl h, e6, e5, e4, e3, valueM_inlR h2, checkConstantValM_inlR h1]
 

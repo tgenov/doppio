@@ -164,29 +164,31 @@ theorem st_reduceNatH {K : KnotH} (hK : StKnot K) (fe : EnvV) (depth : Nat) (e :
         split
         · exact st_pure _
         · split
-          · refine st_bind (hK.whnf depth _) (fun w1 => ?_)
-            refine st_bind (st_rawNatLitH fe w1) (fun o1 => ?_)
-            split
-            · refine st_bind (hK.whnf depth _) (fun w2 => ?_)
-              refine st_bind (st_rawNatLitH fe w2) (fun o2 => ?_)
-              split
-              · refine st_bind (rd_maxNatSizeH) (fun m => ?_)
-                split
-                · exact st_failE _
-                · split
-                  ·
-                    dsimp only
-                    repeat' (first
-                      | exact st_pure _
-                      | exact st_failE _
-                      | exact st_mkNatLitH _
-                      | exact st_mkNatLitHMk _
-                      | (refine st_bind ?_ (fun _ => ?_))
-                      | split)
-                  · refine st_bind st_lsNil (fun u => ?_)
-                    exact st_bind (st_mkConstWk fe _ u) (fun _ => st_pure _)
-              · exact st_pure _
+          · split
             · exact st_pure _
+            · refine st_bind (hK.whnf depth _) (fun w1 => ?_)
+              refine st_bind (st_rawNatLitH fe w1) (fun o1 => ?_)
+              split
+              · refine st_bind (hK.whnf depth _) (fun w2 => ?_)
+                refine st_bind (st_rawNatLitH fe w2) (fun o2 => ?_)
+                split
+                · refine st_bind (rd_maxNatSizeH) (fun m => ?_)
+                  split
+                  · exact st_failE _
+                  · split
+                    ·
+                      dsimp only
+                      repeat' (first
+                        | exact st_pure _
+                        | exact st_failE _
+                        | exact st_mkNatLitH _
+                        | exact st_mkNatLitHMk _
+                        | (refine st_bind ?_ (fun _ => ?_))
+                        | split)
+                    · refine st_bind st_lsNil (fun u => ?_)
+                      exact st_bind (st_mkConstWk fe _ u) (fun _ => st_pure _)
+                · exact st_pure _
+              · exact st_pure _
           · exact st_reduceByteH hK fe depth e
       · exact st_pure _
     · exact st_pure _

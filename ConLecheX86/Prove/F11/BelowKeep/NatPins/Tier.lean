@@ -20,9 +20,9 @@ theorem coreExt_knotCore_m3 : CoreExt (knotCore m3Bodies) where
   defeq := fun V d a b => (ConLecheX86.Prove.F11.BelowKeep.Bodies.knotKeepsX_m3 V knotFuel false).defeq d a b
 
 /-- **The structural-`Nat` slot extends the store.** -/
-theorem natOpArmH_extTop {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit}
-    (h : ConLecheX86.Compose.Tier.theColdM3.natOpArmH wk V ci σ = .ok (u, σ')) : ExtTop σ.store σ'.store :=
-  cext_natOpArmH coreExt_knotCore_m3 V ci ci.cv.name σ σ' u h
+theorem natOpArmH_extTop {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {b : Bool}
+    (h : ConLecheX86.Compose.Tier.theColdM3.natOpArmH wk V ci σ = .ok (b, σ')) : ExtTop σ.store σ'.store :=
+  cext_natOpArmH coreExt_knotCore_m3 V ci ci.cv.name σ σ' b h
 
 /-- **The byte array operations' slot extends the store.** -/
 theorem byteOpArmH_extTop {wk : Wk} {V : EnvV} {ci : CInfoH} {σ σ' : RState} {u : Unit}

@@ -155,6 +155,11 @@ theorem FrOK.tables {fe : EnvV} {σ : RState} {f : FrImg} (Q : List ProjTableH) 
   ⟨FrLpu.OK.tables Q h.1, FrLx.OK.tables Q h.2.1, FrWsc.OK.tables Q h.2.2.1, FrLlq.OK.tables Q h.2.2.2.1,
     FrPwm.OK.tables Q h.2.2.2.2.1, h.2.2.2.2.2.1.of_hm rfl, FrCtx.OK.tables Q h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1.of_ask rfl, h.2.2.2.2.2.2.2.2⟩
 
+theorem FrOK.markNatUncert {fe : EnvV} {σ : RState} {f : FrImg} (N : Name) (h : FrOK fe σ f) :
+    FrOK { fe with base := fe.base.markNatUncert N } σ f :=
+  ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1,
+    FrPwm.OK.markNatUncert N h.2.2.2.2.1, h.2.2.2.2.2.1.of_hm rfl, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1.of_ask rfl, h.2.2.2.2.2.2.2.2⟩
+
 /-- A bump of the local generation keeps the clause. -/
 theorem FrOK.bumpLgen {fe : EnvV} {σ : RState} {f : FrImg} (h : FrOK fe σ f) :
     FrOK fe { σ with lgen := σ.lgen + 1 } f :=

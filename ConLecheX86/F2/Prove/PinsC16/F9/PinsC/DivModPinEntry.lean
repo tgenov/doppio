@@ -157,8 +157,8 @@ theorem r_entry_of (hWE : WholeEntryS A) : (cuts A T W x cv v hh (NatOpTblCells 
   rw [stack_layout x.lo _ hroom]
   refine wpS_held (V := A.V x.S x.B x.σ x.g) (Rest := ?restH) ?entHF2 (fun hH => ?_)
   case entHF2 => xent
-  obtain ⟨x1, F1, hV1, hS1, hB1, hst1, hfv1, hlo1, hrep1, hacc1, hchk1, -⟩ :=
-    hP.split x.S x.B x.σ x.g x.lo hlo0 hH
+  obtain ⟨x1, F1, hV1, hS1, hB1, hst1, hfv1, hlo1, hrep1, hacc1, hflags1, hchk1, -⟩ :=
+    hP.splitNatOp x.S x.B x.σ x.g x.lo hlo0 hH
   refine wpS_weaken (sepConj_mono_right (sepConj_mono_left (sepConj_mono_left (sepConj_mono_right
     (sepConj_mono_right hV1))))) ?_
   refine wpS_weaken (sepConj_mono_right (sepConj_mono_left (sepConj_mono_right (sepConj_mono_right
@@ -195,7 +195,7 @@ theorem r_entry_of (hWE : WholeEntryS A) : (cuts A T W x cv v hh (NatOpTblCells 
   case hdf => exact hdf
   case hargs =>
     simp only [natOpGuardC, qC, sigNOG, callEntry, MachineData.noMem, Reg64s.get64, Reg64s.set64]
-    refine ⟨by rw [h14t, hS1], by rw [h15t, hB1], ⟨hS1.symm, hdi, hk32, hkn, hshape, hrecat, hnn, htn, htop⟩, hrep1,
+    refine ⟨by rw [h14t, hS1], by rw [h15t, hB1], ⟨hS1.symm, hdi, hk32, hkn, hshape, hrecat, hnn, htn, htop, hflags1⟩, hrep1,
       ?_⟩
     rw [hlo1, he144]; simp only [nogNeed]; lia
   case hacc =>

@@ -338,23 +338,25 @@ theorem kDeclKeep_reduceNatH {K : KnotH} (hK : KnotKeeps K) (fe : EnvV) (depth :
         split
         · exact kDeclKeep_pure _
         · split
-          · refine kDeclKeep_bind (hK.whnf depth _) (fun w1 => ?_)
-            refine kDeclKeep_bind (kDeclKeep_rawNatLitH fe w1) (fun o1 => ?_)
-            split
-            · refine kDeclKeep_bind (hK.whnf depth _) (fun w2 => ?_)
-              refine kDeclKeep_bind (kDeclKeep_rawNatLitH fe w2) (fun o2 => ?_)
-              split
-              · refine kDeclKeep_bind (kDeclKeep_of_stateSame kStateSame_maxNatSizeH) (fun m => ?_)
-                split
-                · exact kDeclKeep_failE _
-                · split
-                  · split
-                    · exact kDeclKeep_failE _
-                    · exact kDeclKeep_bind (kDeclKeep_mkNatLitH _) (fun _ => kDeclKeep_pure _)
-                  · refine kDeclKeep_bind kDeclKeep_lsNil (fun u => ?_)
-                    exact kDeclKeep_bind (kDeclKeep_mkConstWk fe _ u) (fun _ => kDeclKeep_pure _)
-              · exact kDeclKeep_pure _
+          · split
             · exact kDeclKeep_pure _
+            · refine kDeclKeep_bind (hK.whnf depth _) (fun w1 => ?_)
+              refine kDeclKeep_bind (kDeclKeep_rawNatLitH fe w1) (fun o1 => ?_)
+              split
+              · refine kDeclKeep_bind (hK.whnf depth _) (fun w2 => ?_)
+                refine kDeclKeep_bind (kDeclKeep_rawNatLitH fe w2) (fun o2 => ?_)
+                split
+                · refine kDeclKeep_bind (kDeclKeep_of_stateSame kStateSame_maxNatSizeH) (fun m => ?_)
+                  split
+                  · exact kDeclKeep_failE _
+                  · split
+                    · split
+                      · exact kDeclKeep_failE _
+                      · exact kDeclKeep_bind (kDeclKeep_mkNatLitH _) (fun _ => kDeclKeep_pure _)
+                    · refine kDeclKeep_bind kDeclKeep_lsNil (fun u => ?_)
+                      exact kDeclKeep_bind (kDeclKeep_mkConstWk fe _ u) (fun _ => kDeclKeep_pure _)
+                · exact kDeclKeep_pure _
+              · exact kDeclKeep_pure _
           · exact kDeclKeep_reduceByteH hK fe depth e
       · exact kDeclKeep_pure _
     · exact kDeclKeep_pure _

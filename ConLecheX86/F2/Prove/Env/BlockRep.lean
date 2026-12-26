@@ -122,7 +122,7 @@ theorem blockRep {st : Store} {E : EnvT} {wk : Wk} {img : StoreImg2} {e : EnvImg
       { img with us := nwFold e.ews img.us (chainOffs e.ews j0 L.length) }
       { e with off := e.off ++ chainOffs e.ews j0 L.length } := by
   have hV : EnvV.ofT (envAfter wk st E L (blockTabs e.ews (chainOffs e.ews j0 L.length) L)) wk =
-      ⟨⟨E.consts ++ L.toArray, E.tables ++ (blockTabs e.ews (chainOffs e.ews j0 L.length) L).toArray⟩, [], wk⟩ := by
+      ⟨⟨E.consts ++ L.toArray, E.tables ++ (blockTabs e.ews (chainOffs e.ews j0 L.length) L).toArray, E.natUncert⟩, [], wk⟩ := by
     simp only [EnvV.ofT, envAfter, instAll_snd]
   rw [hV]
   have hsame := instAll_same2 wk L (st, E)
@@ -401,7 +401,7 @@ theorem blockRep {st : Store} {E : EnvT} {wk : Wk} {img : StoreImg2} {e : EnvImg
   ·
     show (E.tables ++ (blockTabs e.ews offs L).toArray).toList =
       (List.range (E.consts ++ L.toArray).size).filterMap
-        (tableOfK ⟨⟨E.consts ++ L.toArray, E.tables ++ (blockTabs e.ews offs L).toArray⟩, [], wk⟩ e.ews (e.off ++ offs))
+        (tableOfK ⟨⟨E.consts ++ L.toArray, E.tables ++ (blockTabs e.ews offs L).toArray, E.natUncert⟩, [], wk⟩ e.ews (e.off ++ offs))
     simp only [Array.toList_append, Array.size_append, List.size_toArray]
     rw [List.range_add, List.filterMap_append, List.filterMap_map]
     congr 1

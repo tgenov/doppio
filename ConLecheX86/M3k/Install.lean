@@ -29,32 +29,33 @@ theorem Install.declOf_setDecl (st : Store) (n : Handle) (d : Nat) (m : Handle) 
   · simp [Store.declOf, Store.setDecl, Std.HashMap.getD_insert, h, Ne.symm h]
 
 /-- con-leche's lookup on a consed environment. -/
-theorem Install.find?_cons (ci : ConstantInfo) (cs : List ConstantInfo) (ts : List ProjTable) (N : Name) :
-    Env.find? ⟨ci :: cs, ts⟩ N = if ci.name = N then some ci else Env.find? ⟨cs, ts⟩ N := by
+theorem Install.find?_cons (ci : ConstantInfo) (cs : List ConstantInfo) (ts : List ProjTable)
+    (nu : List Name) (N : Name) :
+    Env.find? ⟨ci :: cs, ts, nu⟩ N = if ci.name = N then some ci else Env.find? ⟨cs, ts, nu⟩ N := by
   by_cases h : ci.name = N
   · simp [Env.find?, h]
   · simp [Env.find?, h]
 
 /-- con-leche's lookup only grows along a cons. -/
 theorem Install.find?_cons_isSome (ci : ConstantInfo) (P : Env) (N : Name)
-    (h : (P.find? N).isSome = true) : (Env.find? ⟨ci :: P.consts, P.tables⟩ N).isSome = true := by
+    (h : (P.find? N).isSome = true) : (Env.find? ⟨ci :: P.consts, P.tables, P.natUncert⟩ N).isSome = true := by
   rw [Install.find?_cons]
   split
   · rfl
   · exact h
 
 theorem Install.natLitStored_cons (ci : ConstantInfo) (P : Env) (h : natLitStored P = true) :
-    natLitStored ⟨ci :: P.consts, P.tables⟩ = true := by
+    natLitStored ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true := by
   simp only [natLitStored, Bool.and_eq_true] at h ⊢
   exact ⟨⟨Install.find?_cons_isSome ci P _ h.1.1, Install.find?_cons_isSome ci P _ h.1.2⟩,
     Install.find?_cons_isSome ci P _ h.2⟩
 
 theorem Install.strLitKept_cons (ci : ConstantInfo) (P : Env) (h : strLitKept P = true) :
-    strLitKept ⟨ci :: P.consts, P.tables⟩ = true :=
+    strLitKept ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true :=
   resolves_mono (e := .lit (.strVal "")) (fun n => Install.find?_cons_isSome ci P n) h
 
 theorem Install.byteLitStored_cons (ci : ConstantInfo) (P : Env) (h : byteLitStored P = true) :
-    byteLitStored ⟨ci :: P.consts, P.tables⟩ = true :=
+    byteLitStored ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true :=
   byteLitStored_of_find (fun n => Install.find?_cons_isSome ci P n) h
 
 /-! ## The lookup after the push -/
@@ -88,10 +89,10 @@ words are those `pushConst` writes, and whose literal bits claim only con-leche'
 theorem Install.envOK {st st' : Store} {E : EnvT} {P : Env} {c : CInfoH} {ci : ConstantInfo}
     (hwf : st.WF) (hok : EnvOK st E P) (hci : st.decCI c = some ci) (hm : st.MetaOnly st')
     (hdecl : st'.decl = (st.setDecl c.cv.name (E.consts.size + 1)).decl)
-    (hnat : st'.natRes = true → natLitStored ⟨ci :: P.consts, P.tables⟩ = true)
-    (hstr : (st'.strRes.1 = true → strLitKept ⟨ci :: P.consts, P.tables⟩ = true) ∧
-      (st'.strRes.2 = true → byteLitStored ⟨ci :: P.consts, P.tables⟩ = true)) :
-    EnvOK st' (E.pushConst st c).2 ⟨ci :: P.consts, P.tables⟩ := by
+    (hnat : st'.natRes = true → natLitStored ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true)
+    (hstr : (st'.strRes.1 = true → strLitKept ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true) ∧
+      (st'.strRes.2 = true → byteLitStored ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true)) :
+    EnvOK st' (E.pushConst st c).2 ⟨ci :: P.consts, P.tables, P.natUncert⟩ := by
   obtain ⟨hx, hx'⟩ := Kept.meta_ext hm
   have eN : ∀ n, st'.decodeN n = st.decodeN n :=
     Install.opt_eq (fun _ _ => decodeN_ext hx) (fun _ _ => decodeN_ext hx')
@@ -161,15 +162,15 @@ theorem installH_store_spec' {st : Store} {E : EnvT} {wk : Wk} {P : Env} {c : CI
     {ci : ConstantInfo} (hwf : st.WF) (hok : EnvOK st E P) (hwk : WkOK st wk) (hres : st.ResOK P)
     (hci : st.decCI c = some ci) (hfresh : P.find? ci.name = none) :
     st.MetaOnly (installStore st E wk c) ∧ (installStore st E wk c).ResOK P ∧
-      EnvOK (installStore st E wk c) (E.pushConst st c).2 ⟨ci :: P.consts, P.tables⟩ ∧
-      EnvOKV (installStore st E wk c) (EnvV.ofT (E.pushConst st c).2 wk) ⟨ci :: P.consts, P.tables⟩ ∧
+      EnvOK (installStore st E wk c) (E.pushConst st c).2 ⟨ci :: P.consts, P.tables, P.natUncert⟩ ∧
+      EnvOKV (installStore st E wk c) (EnvV.ofT (E.pushConst st c).2 wk) ⟨ci :: P.consts, P.tables, P.natUncert⟩ ∧
       ((E.pushConst st c).2.consts.toList.drop E.consts.size).mapM (installStore st E wk c).decCI =
         some [ci] ∧
       ((E.pushConst st c).2.tables.toList.drop E.tables.size).mapM (installStore st E wk c).decPT =
         some [] := by
   have hm₁ : st.MetaOnly (E.pushConst st c).1 := rfl
   have hdecl₁ : (E.pushConst st c).1.decl = (st.setDecl c.cv.name (E.consts.size + 1)).decl := rfl
-  have hok₁ : EnvOK (E.pushConst st c).1 (E.pushConst st c).2 ⟨ci :: P.consts, P.tables⟩ :=
+  have hok₁ : EnvOK (E.pushConst st c).1 (E.pushConst st c).2 ⟨ci :: P.consts, P.tables, P.natUncert⟩ :=
     Install.envOK hwf hok hci hm₁ hdecl₁
       (fun h => Install.natLitStored_cons ci P (hok.natRes h))
       ⟨fun h => Install.strLitKept_cons ci P (hok.strRes.1 h),
@@ -177,7 +178,7 @@ theorem installH_store_spec' {st : Store} {E : EnvT} {wk : Wk} {P : Env} {c : CI
   have hwf₁ : (E.pushConst st c).1.WF := Kept.meta_WF hwf hm₁
   have hwk₁ : WkOK (E.pushConst st c).1 wk := ConLecheX86.Link.WkOK.ext (Kept.meta_ext hm₁).1 hwk
   have hV₁ : EnvOKV (E.pushConst st c).1 (EnvV.ofT (E.pushConst st c).2 wk)
-      ⟨ci :: P.consts, P.tables⟩ := Install.envOKV_ofT hok₁ hwk₁
+      ⟨ci :: P.consts, P.tables, P.natUncert⟩ := Install.envOKV_ofT hok₁ hwk₁
   have hm : st.MetaOnly (installStore st E wk c) := by
     unfold installStore
     split <;> rfl
@@ -185,16 +186,16 @@ theorem installH_store_spec' {st : Store} {E : EnvT} {wk : Wk} {P : Env} {c : CI
     unfold installStore
     split <;> rfl
   have hlit : ((installStore st E wk c).natRes = true →
-        natLitStored ⟨ci :: P.consts, P.tables⟩ = true) ∧
-      (((installStore st E wk c).strRes.1 = true → strLitKept ⟨ci :: P.consts, P.tables⟩ = true) ∧
-        ((installStore st E wk c).strRes.2 = true → byteLitStored ⟨ci :: P.consts, P.tables⟩ = true)) := by
+        natLitStored ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true) ∧
+      (((installStore st E wk c).strRes.1 = true → strLitKept ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true) ∧
+        ((installStore st E wk c).strRes.2 = true → byteLitStored ⟨ci :: P.consts, P.tables, P.natUncert⟩ = true)) := by
     unfold installStore
     split
     · simp only [Store.setLitRes]
       rw [natLitH_eq hwf₁ hwk₁ hV₁, litFlagsH_eq hwf₁ hwk₁ hV₁]
       exact ⟨id, id, id⟩
     · exact ⟨hok₁.natRes, hok₁.strRes⟩
-  have hok' : EnvOK (installStore st E wk c) (E.pushConst st c).2 ⟨ci :: P.consts, P.tables⟩ :=
+  have hok' : EnvOK (installStore st E wk c) (E.pushConst st c).2 ⟨ci :: P.consts, P.tables, P.natUncert⟩ :=
     Install.envOK hwf hok hci hm hdecl hlit.1 hlit.2
   have hx := (Kept.meta_ext hm).1
   refine ⟨hm, ?_, hok', Install.envOKV_ofT hok' (WkOK.ext hx hwk), ?_, ?_⟩

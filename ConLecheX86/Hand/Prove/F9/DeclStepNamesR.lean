@@ -63,11 +63,23 @@ theorem defnM_namesR {cv : CValH} {v : Handle} {hint : ReducibilityHint} {σ σ'
               split at h4
               · exact liftC_env h4
               · cases h4; rfl
-            have e3 : σ3.env = σ2.env := by
+            have e3 : σ3.env.consts = σ2.env.consts := by
               split at h3
-              · exact liftC_env h3
+              · unfold natOpStep at h3
+                cases hl : liftC C (K.natOpArmH σ2.wk (EnvV.ofT σ2.env σ2.wk) (.defnInfo cv v hint)) σ2 with
+                | error _ => rw [hl] at h3; cases h3
+                | ok r =>
+                  rw [hl] at h3
+                  rcases r with ⟨ok, σ3'⟩
+                  cases ok with
+                  | true => cases h3; exact congrArg EnvT.consts (liftC_env hl)
+                  | false =>
+                    dsimp only at h3
+                    cases hd : (C.store σ3'.core).decodeN cv.name with
+                    | none => rw [hd] at h3; cases h3
+                    | some N => rw [hd] at h3; cases h3; simp only [EnvT.markNatUncert]; exact congrArg EnvT.consts (liftC_env hl)
               · cases h3; rfl
-            refine NamesIn.trans (NamesIn.of_env_eq ?_) (installH_names h (by simp [CInfoH.cv]))
+            refine NamesIn.trans (NamesIn.of_consts_eq ?_) (installH_names h (by simp [CInfoH.cv]))
             rw [e6, e5, e4, e3, valueM_envR h2, checkConstantValM_envR h1]
 
 theorem opaqueM_namesR {cv : CValH} {v : Handle} {σ σ' : DS C} (h : opaqueMR C K cv v σ = .ok ((), σ')) :

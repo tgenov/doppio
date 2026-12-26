@@ -298,7 +298,7 @@ private theorem foldr_popTemp_base_bt' :
 /-- con-ron `IFEnvOK.pushStored`, on the model: a denoting constant pushed onto the overlay. -/
 private theorem EnvOKV.pushOvl_bt' {st : Store} (hwf : st.WF) {V : EnvV} {env : Env} (h : EnvOKV st V env)
     {c : CInfoH} {cP : ConstantInfo} (hc : st.decCI c = some cP) :
-    EnvOKV st (V.pushOvl c) ⟨cP :: env.consts, env.tables⟩ where
+    EnvOKV st (V.pushOvl c) ⟨cP :: env.consts, env.tables, env.natUncert⟩ where
   decode := by
     have hd := h.decode
     simp only [EnvV.decode, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
@@ -329,13 +329,13 @@ private theorem EnvOKV.pushOvl_bt' {st : Store} (hwf : st.WF) {V : EnvV} {env : 
 /-- `IFEnvOK` across a push of a denoting constant (con-ron `IFEnvOK.pushStored`). -/
 private theorem IFEnvOK.push_bt' {s : σ} (hst : StateOK s) {env : Env} {fe : EnvV} (h : IFEnvOK env fe s)
     {c : CInfoH} {cP : ConstantInfo} (hc : (IndCtx.store s).decCI c = some cP) :
-    IFEnvOK ⟨cP :: env.consts, env.tables⟩ (fe.push c) s := by
+    IFEnvOK ⟨cP :: env.consts, env.tables, env.natUncert⟩ (fe.push c) s := by
   obtain ⟨P, env₀, fe₀, hk, hb⟩ := h.kok
   exact ⟨EnvOKV.pushOvl_bt' hst.wf h.view hc, ⟨P, env₀, fe₀, hk, hb⟩⟩
 
 /-- con-ron `TablesStored.cons`: consing a constant keeps every stored table's structure found. -/
 private theorem TablesStored.cons_bt' {env : Env} (h : TablesStored env) (c : ConstantInfo) :
-    TablesStored ⟨c :: env.consts, env.tables⟩ := by
+    TablesStored ⟨c :: env.consts, env.tables, env.natUncert⟩ := by
   intro pt hpt
   have h1 := h pt hpt
   simp only [Env.find?, List.find?_cons] at h1 ⊢
@@ -464,7 +464,7 @@ theorem consBlockRecsTemp_ok {s : σ} (hst : StateOK s) :
       (prevs : List (Handle × Option CInfoH)),
       denoteCIList (IndCtx.store s) L = some LP → IFEnvOK env fe s → TblGate fe →
       TablesStored env →
-      IFEnvOK ⟨LP.reverse ++ env.consts, env.tables⟩
+      IFEnvOK ⟨LP.reverse ++ env.consts, env.tables, env.natUncert⟩
         (Ind.consBlockRecsTemp L fe prevs).1 s
   | [], LP, fe, env, prevs, hL, hie, _, _ => by
     simp only [denoteCIList, Option.some.injEq] at hL
@@ -481,7 +481,7 @@ theorem consBlockRecsTemp_ok {s : σ} (hst : StateOK s) :
     rw [hc, hr] at hL
     obtain rfl := (Option.some.inj hL).symm
     simp only [Ind.consBlockRecsTemp]
-    have h := consBlockRecsTemp_ok hst L LP' (fe.push ci) ⟨c :: env.consts, env.tables⟩
+    have h := consBlockRecsTemp_ok hst L LP' (fe.push ci) ⟨c :: env.consts, env.tables, env.natUncert⟩
       (prevs ++ [(ci.name, none)]) hr
       (IFEnvOK.push_bt' hst hie hc) trivial (TablesStored.cons_bt' hts c)
     simpa [List.reverse_cons, List.append_assoc] using h
@@ -762,15 +762,15 @@ theorem ruleOutAll_denote {st : Store} :
 /-- The rule-less recursors consed onto an extension of the prefix, each fresh in the prefix, keep
 the extension (`Kept.EnvExtT` across a cons of a fresh constant). -/
 private theorem EnvExt.cons_bt' {P env : Env} (h : Kept.EnvExtT P env) {c : ConstantInfo}
-    (hc : P.find? c.name = none) : Kept.EnvExtT P ⟨c :: env.consts, env.tables⟩ := by
-  refine ⟨fun n ci hf => ?_, fun T hT => ?_, h.facts⟩
+    (hc : P.find? c.name = none) : Kept.EnvExtT P ⟨c :: env.consts, env.tables, env.natUncert⟩ := by
+  refine ⟨fun n ci hf => ?_, fun T hT => ?_, h.facts, h.natUncert⟩
   · have h1 := h.find n ci hf
     rw [Env.find?_cons]
     split
     · next heq => rw [heq, hf] at hc; exact nomatch hc
     · exact h1
   · have hne : ¬ c.name = T := fun heq => by rw [heq] at hc; rw [hc] at hT; exact nomatch hT
-    have hfT : Env.find? ⟨c :: env.consts, env.tables⟩ T = env.find? T := by
+    have hfT : Env.find? ⟨c :: env.consts, env.tables, env.natUncert⟩ T = env.find? T := by
       rw [Env.find?_cons, if_neg hne]
     rw [← h.table T hT]
     unfold Env.findTable?

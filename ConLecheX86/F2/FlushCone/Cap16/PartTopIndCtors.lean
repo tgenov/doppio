@@ -177,7 +177,8 @@ theorem ctors_step (V : Tables2) : CtorsStep V := by
       floor := hgr'.keep.1.trans hinv.floor, older := hgr'.keep.2.trans hinv.older,
       fire_at_cur := ?_, fire_cur := ?_, tab_below := ?_, tab_cur := ?_, tab_above := ?_,
       tab_ren := ?_, packed := hpl.packed hinv.packed, grows := hinv.grows.trans hpl.grows, c5_eq := ?_,
-      cache := GoLeafArms.cz_trans hinv.wf hinv.imgok hgr' hok'.wf (pl_keeps hpl) hinv.cache hcz' }
+      cache := GoLeafArms.cz_trans hinv.wf hinv.imgok hgr' hok'.wf (pl_keeps hpl) hinv.cache hcz',
+      natUncert := hinv.natUncert }
   ·
     intro k c'' o hc'' ho'' hlt u hu
     exact hrenG u (Or.inl (hbelow k c'' o u hc'' ho'' hlt hu))

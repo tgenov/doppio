@@ -13,7 +13,7 @@ open ConLecheX86.Model.ByteOps
 
 /-- The guard of a byte array operation reads no name that the insertion of the operation changes. -/
 theorem byteOpGuard_cons {env : Env} {ci : ConstantInfo} (hc : ci.name ∈ byteOpNames) :
-    byteOpGuard ⟨ci :: env.consts, env.tables⟩ ci.name = byteOpGuard env ci.name := by
+    byteOpGuard ⟨ci :: env.consts, env.tables, env.natUncert⟩ ci.name = byteOpGuard env ci.name := by
   refine ConLeche.Verify.byteOpGuard_congr hc fun n hn => ?_
   have hne : (ci.name == n) = false := by
     refine beq_false_of_ne fun h => ConLeche.Verify.self_not_mem_byteOpReads hc ?_
@@ -28,7 +28,7 @@ theorem byteOpArmH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : 
     (hvf : value.hasFvar = false)
     (hrun : byteOpArmH C V ci c s = .ok ((), s')) :
     KOK s' V env ∧ (C.store s).Ext (C.store s') ∧
-      checkByteOp (pureOps .verified) env ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name = .ok () := by
+      checkByteOp (pureOps .verified) env ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = .ok () := by
   unfold byteOpArmH at hrun
   obtain ⟨N, s₀, h₀, h₁⟩ := wm_bind hrun
   obtain ⟨hcN, hs₀⟩ := nameOf_ok h₀
@@ -90,7 +90,7 @@ theorem byteOpArmH_link {C : CoreI} {KOK : C.CS → EnvV → Env → Prop} (A : 
   have hfind := find?_cons_self (.defnInfo cv value hint) env
   have hG2 := (byteOpGuard_cons (env := env) (ci := .defnInfo cv value hint) hN).trans hG
   simp only [ConstantInfo.name, ConstantInfo.toConstantVal] at hfind hG2
-  have hS : byteOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables⟩ cv.name = true := by
+  have hS : byteOpStoredOk ⟨.defnInfo cv value hint :: env.consts, env.tables, env.natUncert⟩ cv.name = true := by
     simp only [byteOpStoredOk, hfind, hE, byteOpTyPinned, ← hb, Bool.and_self]
   unfold checkByteOp
   rw [hG2, hS, hT, hfind]

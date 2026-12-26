@@ -40,6 +40,11 @@ reduce_nat__two:
     jbe reduce_nat__none
     cmpl $14, %eax
     ja reduce_nat__byte
+    movl %eax, %ecx
+    movl $1, %edx
+    shll %cl, %edx
+    testl %edx, 708(%r14)
+    jne reduce_nat__none
     subl $1, %eax
     movl %ebx, %edi
     movl %eax, %ebx

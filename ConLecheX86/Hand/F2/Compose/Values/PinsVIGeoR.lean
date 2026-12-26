@@ -32,5 +32,12 @@ theorem pinsCI_restrictR {T : Tables2} (A : ArmsIR) (Gk : A.G → Prop)
   live_mp := h.live_mp
   live_mpr := h.live_mpr
   res := h.res
+  splitNatOp S B σ g lo hlo hv := by
+    obtain ⟨x, F, hV, hS, hB, hst, hfv, hlo', hrep, hacc, hflags, hchk, hmark⟩ := h.splitNatOp S B σ g lo hlo.1 hv
+    refine ⟨x, F, hV, hS, hB, hst, hfv, hlo', hrep, hacc, hflags, fun x' hc hq => ?_, fun x' j hj hc hq => ?_⟩
+    · obtain ⟨g', h1, h2, h3, h4⟩ := hchk x' hc hq
+      exact ⟨g', h1, h2, h3, h4, hk _ _ _ _ h2 hlo.2⟩
+    · obtain ⟨g', h1, h2, h3, h4⟩ := hmark x' j hj hc hq
+      exact ⟨g', h1, h2, h3, h4, hk _ _ _ _ h2 hlo.2⟩
 
 end ConLecheX86.F2.Compose.Values.PinsVIGeo

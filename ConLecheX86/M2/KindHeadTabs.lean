@@ -141,19 +141,23 @@ theorem kind_headTabs
     (hN : NatKinds E') :
     ∀ t ∈ E'.tables, t.ctor ≠ natSuccName ∧
       ∃ cv caps, E'.find? t.structName = some (.indInfo cv caps) ∧ cv.levelParams.length = t.levelParams.length := by
-  obtain ⟨hp, hnd, hfr⟩ := kind_pushes_fresh h
+  obtain ⟨⟨hc, htb⟩, -, hnd, hfr⟩ := kind_pushes_fresh h
   have hwf' := kind_envWF hwf h
   have hkeep : ∀ n ci, E.find? n = some ci → E'.find? n = some ci := fun n ci hf => by
-    rw [hp, find?_pushDelta_of_not (fun c hc he => by rw [← he, hfr c hc] at hf; exact nomatch hf)]
-    exact hf
-  have hself : ∀ c ∈ declConstants d, E'.find? c.name = some c := fun c hc => by
-    rw [hp, find?_pushDelta, find?_reverse_of_nodup ConstantInfo.name c.name hnd, find?_self hnd hc]
-    rfl
-  have hmem : ∀ c ∈ declConstants d, c ∈ E'.consts := fun c hc => by
-    rw [hp]; exact List.mem_append_left _ (List.mem_reverse.mpr hc)
+    have h1 : (E.pushDelta (declConstants d) (declTables d)).find? n = some ci := by
+      rw [find?_pushDelta_of_not (fun c hc' he => by rw [← he, hfr c hc'] at hf; exact nomatch hf)]
+      exact hf
+    simp only [Env.find?, hc]; exact h1
+  have hself : ∀ c ∈ declConstants d, E'.find? c.name = some c := fun c hc' => by
+    have h1 : (E.pushDelta (declConstants d) (declTables d)).find? c.name = some c := by
+      rw [find?_pushDelta, find?_reverse_of_nodup ConstantInfo.name c.name hnd, find?_self hnd hc']
+      rfl
+    simp only [Env.find?, hc]; exact h1
+  have hmem : ∀ c ∈ declConstants d, c ∈ E'.consts := fun c hc' => by
+    rw [hc]; exact List.mem_append_left _ (List.mem_reverse.mpr hc')
   intro t ht
   have ht' := ht
-  rw [hp] at ht'
+  rw [htb] at ht'
   simp only [Env.pushDelta, List.mem_append, List.mem_reverse] at ht'
   rcases ht' with hq | ho
   · cases d with
@@ -193,7 +197,9 @@ theorem kind_headTabs
               | some z =>
                 have := (natTrio_of_B hT (.inr (.inl (by rw [hz]; rfl)))).2.2
                 rw [hs0] at this; exact nomatch this
-            rw [hp, find?_pushDelta, hC, hz0, Option.or_none] at hc0
+            simp only [Env.find?, hc, Env.pushDelta, List.find?_append] at hc0
+            simp only [Env.find?] at hz0
+            rw [hC, hz0, Option.or_none] at hc0
             have hz1 := List.mem_reverse.mp (List.mem_of_find?_eq_some hc0)
             have hz2 : cv0.name = natZeroName :=
               beq_iff_eq.mp (List.find?_some (p := fun x : ConstantInfo => x.name == natZeroName) hc0)

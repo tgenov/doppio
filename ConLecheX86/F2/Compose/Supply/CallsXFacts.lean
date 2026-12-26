@@ -3,6 +3,7 @@ import ConLecheX86.Compose.HostOf
 import ConLecheX86.F2.Prove.F9.IfaceWholeM
 import ConLecheX86.F2.Compose.ValueFamilyM
 import ConLecheX86.F2.Prove.Env.FactsOk
+import ConLecheX86.F2.Compose.Bridge.MkNatLitKM
 import ConLecheX86.Hand.F2.Prove.F9.IfaceWholeMR
 import ConLecheX86.Hand.F2.Prove.F9.IfaceWholeR
 
@@ -93,13 +94,13 @@ variable [XHost] {L2 : Lim2} (O : Outer L2) (M : ConLecheX86.F2.Prove.F0.LayoutM
 def ghostM (y : ConLecheX86.Prove.F9.Decl.FArgs (ConLecheX86.F2.Prove.F9.IfaceWholeM.ifaceWholeR M O L)) :
     ConLecheX86.F2.Prove.Env.FactsOk.Args :=
   ⟨y.S, y.B, (St.rs y.σ).store, (y.σ0 : St L2).env, (y.σ : St L2).env, (y.σ0 : St L2).wk,
-    (y.g : DG O).w.img, (y.g : DG O).w.env, (y.g : DG O).w.hs⟩
+    (y.g : DG O).w.img, (y.g : DG O).w.env, (y.g : DG O).w.hs, (y.g : DG O).w.kept.lr⟩
 
 /-- Everything of the call's cells that `env_facts_ok` does not read but the pure part, over the map. -/
 def frameRM (y : ConLecheX86.Prove.F9.Decl.FArgs (ConLecheX86.F2.Prove.F9.IfaceWholeM.ifaceWholeR M O L))
     (t : MachineData) : SepProp :=
   DeclCells y.S y.d ∗ ConLecheX86.F2.Prove.View.wT.cells y.S (y.g : DG O).w.tv ∗
-    ConLecheX86.F2.Prove.View.WholeM.keptCellsW M y.S y.B (y.g : DG O).w.kept ∗
+    ConLecheX86.F2.Compose.Bridge.MkNatLitKM.keptNoLitWM M y.S (y.g : DG O).w.kept ∗
     ((y.S + 56#64) ↦₆₄ (y.g : DG O).lim) ∗ ConLecheX86.Prove.F7.FuelCell y.S (y.g : DG O).phi ∗
     ConLecheX86.Prove.F7.TowerCell y.S false ∗ O.cells y.S y.B y.σ (y.g : DG O).o ∗
     StackCells y.lo t
@@ -109,6 +110,7 @@ def frameM (y : ConLecheX86.Prove.F9.Decl.FArgs (ConLecheX86.F2.Prove.F9.IfaceWh
     (t : MachineData) : SepProp :=
   ⌜ConLecheX86.F2.Prove.F9.IfaceWholeM.PureW O M y.S y.B y.σ y.g⌝ ∗ frameRM O M L y t
 
+set_option maxRecDepth 2000 in
 theorem pre_eqM (y : ConLecheX86.Prove.F9.Decl.FArgs (ConLecheX86.F2.Prove.F9.IfaceWholeM.ifaceWholeR M O L))
     (t : MachineData) :
     (factsC (ConLecheX86.F2.Prove.F9.IfaceWholeM.ifaceWholeR M O L)).pre y t
@@ -119,7 +121,8 @@ theorem pre_eqM (y : ConLecheX86.Prove.F9.Decl.FArgs (ConLecheX86.F2.Prove.F9.If
   simp only [ConLecheX86.F2.Prove.View.WholeM.WholeCells, ConLecheX86.F2.Prove.View.wEnvCells,
     ConLecheX86.F2.Prove.F9.IfaceWholeM.RestW, ConLecheX86.F2.Prove.Env.FactsOk.Mem, ghostM, frameM,
     frameRM, ConLecheX86.Compose.BridgeF9.words32_eq, ConLecheX86.Prove.F7.KnotWords,
-    ConLecheX86.Prove.F7.LimitCell]
+    ConLecheX86.Prove.F7.LimitCell, ConLecheX86.Prove.Store.LitCell,
+    ConLecheX86.F2.Compose.Bridge.MkNatLitKM.keptCellsW_litM]
   ac_rfl
 
 /-- The pure part of the call's memory, over the map. -/
@@ -157,7 +160,7 @@ theorem factsC_of_factsOkCM [XHost] {L2 : Lim2} (O : Outer L2) (M : ConLecheX86.
   have hgr' : GrowsW O y.σ0 y.g0 y.σ y.g := hgr
   obtain ⟨_hext, hpfx, hwkeq, _hpins, hgeom, _⟩ := hgr'
   have hrep' : ConLecheX86.F2.Prove.View.WholeM.WholeRep M L2 (fvW y.σ) (y.g : DG O).w (St.rs y.σ) := hrep
-  obtain ⟨himg, _htv, henv, hhok, _hkept⟩ := hrep'
+  obtain ⟨himg, _htv, henv, hhok, hkept⟩ := hrep'
   refine ⟨ghostM O M L y, frameM O M L y t.noMem, ?_, ?_, ?_, ?_, ?_, ?_⟩
   ·
     rw [pre_eqM]; exact entails_refl _
@@ -169,7 +172,7 @@ theorem factsC_of_factsOkCM [XHost] {L2 : Lim2} (O : Outer L2) (M : ConLecheX86.
       rw [hrdi, start_of_new_env O hgr (hinv'.1.2.2.1.rep), hgeom.1]
       rfl
     · refine ⟨himg, ?_, ?_, tabs0_of_reps_env O hgr (hinv'.1.2.2.1.rep),
-        hdec y.σ y.g hrep, ?_, ?_, ?_⟩
+        hdec y.σ y.g hrep, ?_, ?_, ?_, hkept.2.lit.1.2.2⟩
       · have hr := henv.rep
         show EnvRep (St.rs y.σ).store (EnvV.ofT (y.σ : St L2).env (y.σ0 : St L2).wk) (y.g : DG O).w.img
           (y.g : DG O).w.env
@@ -187,9 +190,10 @@ theorem factsC_of_factsOkCM [XHost] {L2 : Lim2} (O : Outer L2) (M : ConLecheX86.
         exact this
   ·
     obtain ⟨hsa, _, hea, _⟩ := hwacc hAcc
-    refine ⟨hsa, hea, ?_⟩
-    show RdOK (y.S + 8192#64) (4 * (y.g : DG O).w.hs.length)
-    exact hAcc.1.1.sub 8192 _ hhs
+    refine ⟨hsa, hea, ?_, ?_⟩
+    · show RdOK (y.S + 8192#64) (4 * (y.g : DG O).w.hs.length)
+      exact hAcc.1.1.sub 8192 _ hhs
+    · exact hAcc.1.1.sub 708 4 (by have := hhs; lia)
   ·
     intro s
     show ConLecheX86.F2.Prove.Env.FactsOk.Mem (ghostM O M L y) ∗ frameM O M L y t.noMem ⊢

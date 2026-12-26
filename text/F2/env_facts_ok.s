@@ -16,9 +16,14 @@ env_facts_ok:
     setne %dl
     cmpb %dl, %al
     jne env_facts_ok__fail
+    testl $32, 708(%r14)
+    jne env_facts_ok__ble
     movl 8320(%r14), %ecx
     cmpl $0, 16(%r15,%rcx,4)
     jne env_facts_ok__bool
+env_facts_ok__ble:
+    testl $64, 708(%r14)
+    jne env_facts_ok__slice
     movl 8324(%r14), %ecx
     cmpl $0, 16(%r15,%rcx,4)
     je env_facts_ok__slice

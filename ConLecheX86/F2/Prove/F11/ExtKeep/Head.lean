@@ -113,7 +113,8 @@ theorem kExtKeep_natTwoH {K : KnotH} (hK : KnotKeepsX K) (fe : EnvV) (depth : Na
   · refine kExtKeep_bind (kExtKeep_of_stateSame (kStateSame_levelsNilQH _)) (fun _ => ?_)
     refine kExtKeep_ite (kExtKeep_pure _) ?_
     split
-    · refine kExtKeep_bind (hK.whnf _ _) (fun w₁ => ?_)
+    · refine kExtKeep_ite (kExtKeep_pure _) ?_
+      refine kExtKeep_bind (hK.whnf _ _) (fun w₁ => ?_)
       refine kExtKeep_bind (M3c.kExtKeep_rawNatLitH fe w₁) (fun o₁ => ?_)
       split
       · refine kExtKeep_bind (hK.whnf _ _) (fun w₂ => ?_)

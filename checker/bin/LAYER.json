@@ -1,6 +1,6 @@
 {
   "binary": "checker/bin/doppio",
-  "sha256": "75d0b4272300d7da719972091322c1497a42a24033d5f3c33d94d649ab9610c5",
+  "sha256": "925887fd62b9985cc012228a5b1ea0855f500032adc92d7b20696e7e7432f35b",
   "checker": {
     "program": "ConLecheX86.Text.Version37",
     "modules": [

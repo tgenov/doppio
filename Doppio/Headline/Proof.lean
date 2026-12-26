@@ -281,23 +281,28 @@ theorem runs {good : ByteArray → Prop} (h64 : System.Platform.numBits = 64)
 
 end Layer
 
-/-- **The theorem about a program file, from its bytes and what the two calls of its checker's text do**: the file `f`
-holds the start code and a checker's text (`Layer`), the text is closed and has the two entries, its two calls return and
-an ACCEPT means `good` of the input (`Strong.TwoStepG`), `good` of the input means what the statement says of it
-(`hgood`: con-leche's plain checking function accepts it), and the SHA-256 of `f` is `digest`. -/
-theorem Layer.soundness_of.{w} {f : File} {code ro : Program} (Λ : Layer f code ro) {digest : Nat}
+/-- **The theorem about a program file, from its bytes and what the two calls of its checker's text do**: decoupled from
+any specific executable reference checker — any proof that `good b → HasModel.{w} b` yields `Soundness.{w} f digest`. -/
+theorem Layer.soundness_of_model.{w} {f : File} {code ro : Program} (Λ : Layer f code ro) {digest : Nat}
     (hsha : f.sha256 = digest) (h64 : System.Platform.numBits = 64) (hC : ClosedText code ro)
     (hparse : V2.PARSE_ENTRY ∈ Kraken.Program.labels code) (hfold : V2.FOLD_ENTRY ∈ Kraken.Program.labels code)
     {good : ByteArray → Prop} (h : Strong.TwoStepG (fun a c => c = ACCEPT → good a.b) code ro)
-    (hgood : ∀ b, good b → PureAcceptsOwn b) : Soundness.{w} f digest := by
+    (hgood : ∀ b, good b → HasModel.{w} b) : Soundness.{w} f digest := by
   refine ⟨hsha, Λ.entry_exists, fun args p hp => ?_⟩
   refine eventually_trans _ _ _ _ (Λ.runs (Λ.chain hC hparse hfold) h64 h hp) fun q hq => .done _ ?_
   obtain ⟨status, he, hok⟩ := hq
   refine ⟨status, he, fun h0 => ?_⟩
   obtain ⟨name, fd, b, hname, hin, hb⟩ := hok h0
-  obtain ⟨pre, hpre, r, env, hr, hc⟩ := hgood b hb
-  obtain ⟨r', hr', hV⟩ := Model.file_of_checkDeclsPure hr hc
-  obtain rfl : r = r' := Except.ok.inj (hr.symm.trans hr')
-  exact ⟨name, fd, b, hname, hin, r, hr, ⟨pre, env, hpre, hc⟩, hV⟩
+  exact ⟨name, fd, b, hname, hin, hgood b hb⟩
+
+/-- **Specialization via `con-leche`'s `checkDeclsPure`**: any `PureAcceptsOwn` proof immediately yields `HasModel`. -/
+theorem Layer.soundness_of.{w} {f : File} {code ro : Program} (Λ : Layer f code ro) {digest : Nat}
+    (hsha : f.sha256 = digest) (h64 : System.Platform.numBits = 64) (hC : ClosedText code ro)
+    (hparse : V2.PARSE_ENTRY ∈ Kraken.Program.labels code) (hfold : V2.FOLD_ENTRY ∈ Kraken.Program.labels code)
+    {good : ByteArray → Prop} (h : Strong.TwoStepG (fun a c => c = ACCEPT → good a.b) code ro)
+    (hgood : ∀ b, good b → PureAcceptsOwn b) : Soundness.{w} f digest :=
+  Λ.soundness_of_model hsha h64 hC hparse hfold h fun b hb => by
+    obtain ⟨_, _, _, _, hr, hc⟩ := hgood b hb
+    exact Model.file_of_checkDeclsPure hr hc
 
 end Doppio

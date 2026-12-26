@@ -12,7 +12,7 @@ nat_op_certify:
         movl    %edi, %ebx
         callq   nat_op_guard
         testl   %eax, %eax
-        je      cl_decline
+        je      nat_op_certify__fail_idx
         movl    12(%rdx), %r12d
         addq    %r14, %r12
         movl    (%r12), %r13d
@@ -46,9 +46,15 @@ nat_op_certify__cert:
         movl    $2, %edx
         callq   defeq
         testl   %eax, %eax
-        je      cl_decline
+        je      nat_op_certify__fail
         addl    $1, %ebp
         jmp     nat_op_certify__cert
+nat_op_certify__fail_idx:
+        shlq    $5, %rbx
+        addq    1080(%r14), %rbx
+nat_op_certify__fail:
+        movl    8(%rbx), %eax
+        andb    $-32, 20(%r15,%rax,4)
 nat_op_certify__done:
         addq    $72, %rsp
         popq    %r13
